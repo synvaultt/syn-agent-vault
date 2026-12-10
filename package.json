@@ -1,0 +1,6 @@
+{
+  "name": "syn-agent-vault",
+  "private": true,
+  "workspaces": ["oracle"],
+  "engines": { "node": ">=22.18" }
+}

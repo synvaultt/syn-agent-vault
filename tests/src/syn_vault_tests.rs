@@ -713,3 +713,50 @@ fn allowlist_capped_at_16() {
     env.set_allowlist(list).unwrap();
     assert_eq!(env.vault_state().allowlist.len(), 16);
 }
+
+// ---------------------------------------------------------------------------
+// Cross-language: attestation produced by the Node oracle code
+// ---------------------------------------------------------------------------
+
+/// `tests/fixtures/oracle_attestation.json` is written by
+/// `npm run fixture -w oracle` using oracle/src/attestation.ts. Replaying it
+/// here proves the Node signer and the on-chain parser agree byte-for-byte.
+#[test]
+fn node_oracle_attestation_is_accepted_onchain() {
+    use std::str::FromStr;
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../fixtures/oracle_attestation.json")).unwrap();
+    let mut env = Env::new();
+    env.set_time(fx["ts"].as_i64().unwrap());
+
+    let oracle = APubkey::from_str(fx["oracle_pubkey"].as_str().unwrap()).unwrap();
+    let agent = to_pk(&env.agent.pubkey());
+    env.owner_only(syn_vault::instruction::SetKeys { agent, oracle }).unwrap();
+
+    let hex = fx["ed25519_ix_data_hex"].as_str().unwrap();
+    let data: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    let ed_ix = Instruction {
+        program_id: to_addr(&syn_vault::ED25519_PROGRAM_ID),
+        accounts: vec![],
+        data,
+    };
+    let (dest, dt) = (env.desk.pubkey(), env.desk_token);
+    let agent_kp = env.agent.insecure_clone();
+    let req = env.request_ix(100 * USDC, kind::BUY, &dest, &dt, &agent_kp.pubkey());
+    let meta = env
+        .send(&[ed_ix, req], &[&agent_kp])
+        .unwrap_or_else(|e| panic!("{}", error_logs(&e)));
+    let d = decision_from_logs(&meta.logs);
+
+    assert_eq!((d.verdict, d.reason_code), (verdict::ALLOW, reason::OK));
+    assert_eq!(d.asset_mint, APubkey::from_str(fx["mint"].as_str().unwrap()).unwrap());
+    assert_eq!(d.price, fx["price_usd_e6"].as_u64().unwrap());
+    assert_eq!(d.usdc_price, fx["usdc_price_e6"].as_u64().unwrap());
+    assert_eq!(d.change_24h_bps, fx["change_24h_bps"].as_i64().unwrap());
+    // 100 USDC at $0.9998 = $99.98
+    assert_eq!(d.usd_value, 99_980_000);
+    assert_eq!(env.balance(&env.desk_token), 100 * USDC);
+}

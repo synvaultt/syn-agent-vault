@@ -1,0 +1,23 @@
+{
+  "name": "@syn/oracle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Signs CoinGecko price attestations (ed25519) for the Syn Agent Vault program",
+  "scripts": {
+    "start": "node src/server.ts",
+    "start:depeg": "node src/server.ts --simulate-depeg=0.97",
+    "keygen": "node src/keygen.ts",
+    "fixture": "node scripts/make-fixture.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "bs58": "^6.0.0",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
