@@ -4,7 +4,8 @@
   "workspaces": [
     "oracle",
     "scripts",
-    "agent"
+    "agent",
+    "app"
   ],
   "engines": {
     "node": ">=22.18"
