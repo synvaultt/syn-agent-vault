@@ -35,10 +35,8 @@ type Resolved = { requested: string; mint: string; symbol?: string; coingeckoId?
  * as real CoinGecko data.
  */
 export interface Simulation {
-  /** Override the USDC price (e.g. 0.97 for the depeg scenario). */
+  /** Override the USDC price (e.g. 0.97 for the depeg scenario). The ONLY override: asset prices and 24h changes are always real CoinGecko data. */
   usdcPrice?: number;
-  /** Override 24h change in bps per mainnet mint (e.g. -3000 for the crash scenario). */
-  changeBps?: Record<string, number>;
 }
 
 export function loadTokenConfig(path: string): TokenConfig {
@@ -99,15 +97,13 @@ export class Oracle {
     };
   }
 
-  simulationLabel(): null | { active: true; note: string; usdc_price?: number; change_24h_bps?: Record<string, number> } {
+  simulationLabel(): null | { active: true; note: string; usdc_price: number } {
     const s = this.simulation;
-    const hasChange = s.changeBps && Object.keys(s.changeBps).length > 0;
-    if (s.usdcPrice == null && !hasChange) return null;
+    if (s.usdcPrice == null) return null;
     return {
       active: true,
-      note: "SIMULATED for demo — overrides real CoinGecko data",
-      ...(s.usdcPrice != null ? { usdc_price: s.usdcPrice } : {}),
-      ...(hasChange ? { change_24h_bps: s.changeBps } : {}),
+      note: "SIMULATED for demo — USDC price overridden (depeg scenario); all other figures are real CoinGecko data",
+      usdc_price: s.usdcPrice,
     };
   }
 
@@ -123,8 +119,7 @@ export class Oracle {
     const sim = this.simulation;
     const usdcUsd = sim.usdcPrice ?? peg.data.usd;
     const assetUsd = isUsdc && sim.usdcPrice != null ? sim.usdcPrice : q.usd;
-    const simChange = sim.changeBps?.[r.mint];
-    const changeBps = simChange != null ? BigInt(simChange) : pctToBps(q.usd_24h_change);
+    const changeBps = pctToBps(q.usd_24h_change);
 
     const attestation: Attestation = {
       mint: r.mint,
@@ -180,6 +175,39 @@ export class Oracle {
     };
   }
 
+  /**
+   * Real top movers in a CoinGecko category, restricted to coins with a Solana
+   * mint (so they can be attested and bought through the vault). Unsigned.
+   */
+  async movers(opts: { category?: string; direction?: "losers" | "gainers"; limit?: number } = {}) {
+    const category = opts.category ?? "solana-meme-coins";
+    const direction = opts.direction ?? "losers";
+    const limit = Math.min(Math.max(opts.limit ?? 5, 1), 20);
+    const [mk, mints] = await Promise.all([this.cg.markets(category), this.cg.solanaMints()]);
+    const rows = mk.data
+      .filter((c) => typeof c.price_change_percentage_24h === "number" && mints.data.has(c.id))
+      .sort((a, b) => (direction === "losers" ? 1 : -1) * (a.price_change_percentage_24h! - b.price_change_percentage_24h!))
+      .slice(0, limit)
+      .map((c) => ({
+        coingecko_id: c.id,
+        symbol: c.symbol.toUpperCase(),
+        name: c.name,
+        mint: mints.data.get(c.id)!,
+        price_usd: c.current_price,
+        change_24h_pct: c.price_change_percentage_24h,
+        market_cap_usd: c.market_cap,
+        volume_24h_usd: c.total_volume,
+      }));
+    return {
+      category,
+      direction,
+      movers: rows,
+      source: { provider: "CoinGecko", endpoints: [mk.endpoint, mints.endpoint], fetched_at: Math.min(mk.fetched_at, mints.fetched_at) },
+      simulated: null,
+      attribution: ATTRIBUTION,
+    };
+  }
+
   /** Unsigned market snapshot for the app's market panel and the SSE feed. */
   async market(inputs?: string[]) {
     const resolved = (inputs?.length ? inputs : this.tokens.tokens.map((t) => t.mint)).map((i) => this.resolve(i));
@@ -187,16 +215,15 @@ export class Oracle {
     const sim = this.simulation;
     const tokens = resolved.map((r) => {
       const q = quotes.lookup(r);
-      const simChange = sim.changeBps?.[r.mint];
       return {
         symbol: r.symbol ?? null,
         mint: r.mint,
         price_usd: r.mint === this.tokens.usdc && sim.usdcPrice != null ? sim.usdcPrice : (q?.usd ?? null),
-        change_24h_pct: simChange != null ? simChange / 100 : (q?.usd_24h_change ?? null),
+        change_24h_pct: q?.usd_24h_change ?? null,
         volume_24h_usd: q?.usd_24h_vol ?? null,
         market_cap_usd: q?.usd_market_cap ?? null,
         last_updated_at: q?.last_updated_at ?? null,
-        simulated: simChange != null || (r.mint === this.tokens.usdc && sim.usdcPrice != null),
+        simulated: r.mint === this.tokens.usdc && sim.usdcPrice != null,
       };
     });
     return {

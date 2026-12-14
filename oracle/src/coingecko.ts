@@ -28,6 +28,16 @@ export interface Fetched<T> {
   cached: boolean;
 }
 
+export interface MarketCoin {
+  id: string;
+  symbol: string;
+  name: string;
+  current_price: number | null;
+  market_cap: number | null;
+  total_volume: number | null;
+  price_change_percentage_24h: number | null;
+}
+
 type FetchFn = typeof fetch;
 
 export class CoinGeckoError extends Error {
@@ -86,9 +96,9 @@ export class CoinGecko {
   }
 
   /** GET with 10s cache and request coalescing. */
-  private async get<T>(endpoint: string): Promise<Fetched<T>> {
+  private async get<T>(endpoint: string, ttlMs = this.ttlMs): Promise<Fetched<T>> {
     const hit = this.cache.get(endpoint);
-    if (hit && this.now() - hit.at < this.ttlMs) {
+    if (hit && this.now() - hit.at < ttlMs) {
       return { data: hit.value as T, endpoint, fetched_at: hit.at, cached: true };
     }
     let p = this.inflight.get(endpoint) as Promise<T> | undefined;
@@ -171,6 +181,35 @@ export class CoinGecko {
       };
     }
     return { ...res, data: out };
+  }
+
+  /**
+   * /coins/markets for a CoinGecko category (e.g. "solana-meme-coins"), with
+   * 24h change. Used to find real movers for the agent.
+   */
+  async markets(category: string, perPage = 250): Promise<Fetched<MarketCoin[]>> {
+    const q = new URLSearchParams({
+      vs_currency: "usd",
+      category,
+      order: "market_cap_desc",
+      per_page: String(perPage),
+      page: "1",
+      price_change_percentage: "24h",
+    });
+    const res = await this.get<MarketCoin[]>(`/coins/markets?${q}`, 60_000);
+    if (!Array.isArray(res.data)) throw new CoinGeckoError("CoinGecko /coins/markets returned no list");
+    return res;
+  }
+
+  /** id → Solana mint, from /coins/list?include_platform=true (cached 1h; ~15k coins). */
+  async solanaMints(): Promise<Fetched<Map<string, string>>> {
+    const res = await this.get<{ id: string; platforms?: Record<string, string | null> }[]>("/coins/list?include_platform=true", 3_600_000);
+    const map = new Map<string, string>();
+    for (const c of res.data) {
+      const mint = c.platforms?.solana;
+      if (mint) map.set(c.id, mint);
+    }
+    return { ...res, data: map };
   }
 
   /** /simple/price?ids=usd-coin for the USDC peg. */

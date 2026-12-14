@@ -3,14 +3,15 @@
 //   GET /health            oracle pubkey, CoinGecko plan, simulation state
 //   GET /attest?mint=...   signed attestation (mint, devnet alias, or symbol)
 //   GET /market[?mints=a,b] unsigned market snapshot (watched tokens + USDC peg)
+//   GET /movers[?category=solana-meme-coins&direction=losers&limit=5] real top movers
 //   GET /feed              Server-Sent Events: market snapshot every 10s
 //
-// Demo flags (clearly labeled "simulated" in every response):
-//   --simulate-depeg=0.97          override the USDC price
-//   --simulate-change=SOL:-3000    override an asset's 24h change (bps)
+// Demo flag (clearly labeled "simulated" in every response). It is the only
+// override: every asset price and 24h change always comes from CoinGecko.
+//   --simulate-depeg=0.97          override the USDC price (depeg scenario)
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { CoinGecko, type Plan } from "./coingecko.ts";
@@ -20,7 +21,7 @@ import { loadTokenConfig, Oracle, type Simulation } from "./oracle.ts";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FEED_INTERVAL_MS = 10_000;
 
-export function parseSimulation(argv: string[], oracleResolve: (s: string) => { mint: string }): Simulation {
+export function parseSimulation(argv: string[]): Simulation {
   const sim: Simulation = {};
   for (const arg of argv) {
     const [flag, value] = arg.split("=", 2);
@@ -28,12 +29,8 @@ export function parseSimulation(argv: string[], oracleResolve: (s: string) => { 
       const p = Number(value);
       if (!(p > 0 && p < 2)) throw new Error(`--simulate-depeg expects a USD price like 0.97, got ${value}`);
       sim.usdcPrice = p;
-    } else if (flag === "--simulate-change") {
-      const idx = value?.lastIndexOf(":") ?? -1;
-      const bps = Number(value?.slice(idx + 1));
-      if (idx < 1 || !Number.isInteger(bps)) throw new Error(`--simulate-change expects MINT_OR_SYMBOL:BPS, got ${value}`);
-      sim.changeBps ??= {};
-      sim.changeBps[oracleResolve(value.slice(0, idx)).mint] = bps;
+    } else if (flag.startsWith("--simulate")) {
+      throw new Error(`unknown flag ${flag}: only --simulate-depeg exists (asset data is never simulated)`);
     }
   }
   return sim;
@@ -83,6 +80,18 @@ export function makeHandler(oracle: Oracle) {
           const mints = url.searchParams.get("mints")?.split(",").filter(Boolean);
           return send(res, 200, await oracle.market(mints));
         }
+        case "/movers": {
+          const dir = url.searchParams.get("direction");
+          return send(
+            res,
+            200,
+            await oracle.movers({
+              category: url.searchParams.get("category") ?? undefined,
+              direction: dir === "gainers" ? "gainers" : "losers",
+              limit: Number(url.searchParams.get("limit") ?? 5),
+            }),
+          );
+        }
         case "/feed": {
           res.writeHead(200, {
             "content-type": "text/event-stream",
@@ -99,7 +108,7 @@ export function makeHandler(oracle: Oracle) {
           return;
         }
         default:
-          return send(res, 404, { error: "not found", routes: ["/health", "/attest?mint=", "/market", "/feed"] });
+          return send(res, 404, { error: "not found", routes: ["/health", "/attest?mint=", "/market", "/movers", "/feed"] });
       }
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -121,8 +130,17 @@ async function main() {
     plan: (process.env.COINGECKO_PLAN as Plan | undefined) || undefined,
   });
   const tokens = loadTokenConfig(resolve(ROOT, "oracle/tokens.json"));
+  // Test mints created by scripts/setup-*.ts are priced as the mainnet mint
+  // they stand in for (deployments/<cluster>.json → priced_as).
+  const depDir = resolve(ROOT, "deployments");
+  if (existsSync(depDir)) {
+    for (const f of readdirSync(depDir).filter((f) => f.endsWith(".json"))) {
+      const d = JSON.parse(readFileSync(resolve(depDir, f), "utf8")) as { mint?: string; priced_as?: string };
+      if (d.mint && d.priced_as) tokens.aliases[d.mint] = d.priced_as;
+    }
+  }
   const oracle = new Oracle({ cg, key, tokens });
-  oracle.simulation = parseSimulation(process.argv.slice(2), (s) => oracle.resolve(s));
+  oracle.simulation = parseSimulation(process.argv.slice(2));
 
   const plan = await cg.detectPlan();
   const port = Number(process.env.ORACLE_PORT ?? 8787);

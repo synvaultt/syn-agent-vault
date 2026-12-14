@@ -212,12 +212,12 @@ test("rejects unknown and malformed mints", async () => {
   await assert.rejects(oracle.attest("11111111111111111111111111111111"), /no Solana price/);
 });
 
-test("simulation flags override data and are always labeled", async () => {
+test("only the USDC depeg can be simulated, and it is always labeled", async () => {
   const { oracle } = makeOracle();
-  oracle.simulation = parseSimulation(["--simulate-depeg=0.97", "--simulate-change=SOL:-3000"], (s) => oracle.resolve(s));
+  oracle.simulation = parseSimulation(["--simulate-depeg=0.97"]);
   const r = await oracle.attest("SOL");
   assert.equal(r.attestation.usdc_price_e6, "970000");
-  assert.equal(r.attestation.change_24h_bps, -3000);
+  assert.equal(r.attestation.change_24h_bps, -457, "asset 24h change stays real");
   assert.equal(r.simulated?.active, true);
   assert.match(r.simulated!.note, /SIMULATED/);
 
@@ -228,11 +228,11 @@ test("simulation flags override data and are always labeled", async () => {
   assert.equal(m.usdc_peg.simulated, true);
   assert.equal(m.usdc_peg.price_usd, 0.97);
   assert.equal(m.usdc_peg.real_price_usd, 0.9998, "real figure kept alongside");
-  assert.equal(m.tokens.find((t) => t.symbol === "SOL")!.simulated, true);
-  assert.equal(m.tokens.find((t) => t.symbol === "SOL")!.change_24h_pct, -30);
+  assert.equal(m.tokens.find((t) => t.symbol === "SOL")!.simulated, false);
 
-  assert.throws(() => parseSimulation(["--simulate-depeg=abc"], (s) => oracle.resolve(s)));
-  assert.throws(() => parseSimulation(["--simulate-change=SOL"], (s) => oracle.resolve(s)));
+  assert.throws(() => parseSimulation(["--simulate-depeg=abc"]));
+  assert.throws(() => parseSimulation(["--simulate-change=SOL:-3000"]), /only --simulate-depeg/);
+  assert.equal(parseSimulation([]).usdcPrice, undefined);
 });
 
 // --- HTTP ------------------------------------------------------------------
