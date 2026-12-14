@@ -1,0 +1,22 @@
+{
+  "name": "scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup-local": "node setup-local.ts",
+    "setup-devnet": "node setup-devnet.ts",
+    "smoke": "node smoke.ts",
+    "vault": "node vault-status.ts",
+    "typecheck": "tsc --noEmit",
+    "scenarios": "node run-scenarios.ts"
+  },
+  "dependencies": {
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
