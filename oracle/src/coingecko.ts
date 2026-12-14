@@ -201,15 +201,24 @@ export class CoinGecko {
     return res;
   }
 
-  /** id → Solana mint, from /coins/list?include_platform=true (cached 1h; ~15k coins). */
-  async solanaMints(): Promise<Fetched<Map<string, string>>> {
-    const res = await this.get<{ id: string; platforms?: Record<string, string | null> }[]>("/coins/list?include_platform=true", 3_600_000);
-    const map = new Map<string, string>();
+  /**
+   * Solana index from /coins/list?include_platform=true (cached 1h; ~15k coins):
+   * CoinGecko id → mint, and mint → {id, symbol}.
+   */
+  async solanaIndex(): Promise<Fetched<{ byId: Map<string, string>; byMint: Map<string, { id: string; symbol: string }> }>> {
+    const res = await this.get<{ id: string; symbol: string; platforms?: Record<string, string | null> }[]>(
+      "/coins/list?include_platform=true",
+      3_600_000,
+    );
+    const byId = new Map<string, string>();
+    const byMint = new Map<string, { id: string; symbol: string }>();
     for (const c of res.data) {
       const mint = c.platforms?.solana;
-      if (mint) map.set(c.id, mint);
+      if (!mint) continue;
+      byId.set(c.id, mint);
+      byMint.set(mint, { id: c.id, symbol: c.symbol.toUpperCase() });
     }
-    return { ...res, data: map };
+    return { ...res, data: { byId, byMint } };
   }
 
   /** /simple/price?ids=usd-coin for the USDC peg. */

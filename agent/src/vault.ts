@@ -28,7 +28,7 @@ export interface Deployment {
   vault: string;
   mint: string;
   mint_decimals: number;
-  payees: { name: string; address: string }[];
+  payees: { name: string; address: string; team?: string; token_account?: string }[];
   attacker: { address: string };
 }
 
@@ -44,7 +44,7 @@ export interface OracleAttestation {
 
 /** One on-chain decision, shaped for the decision memo / app feed. */
 export interface ActionRecord {
-  actor: "agent" | "guard-check" | "owner";
+  actor: "agent" | "guard-check" | "owner" | "manual";
   action: "pay" | "buy" | "cancel";
   request: Record<string, string>;
   verdict?: DecisionEvent["verdict"];
@@ -60,6 +60,8 @@ export interface ActionRecord {
     usdc_usd: number;
     market_cap_usd: number | null;
     endpoints: string[];
+    /** Unix seconds the oracle signed the price attestation. */
+    oracle_ts?: number;
   };
   simulated?: string | null;
   tx?: string;
@@ -156,6 +158,7 @@ export class VaultClient {
         usdc_usd: att.display.usdc_usd,
         market_cap_usd: att.display.market_cap_usd,
         endpoints: att.source.endpoints,
+        oracle_ts: att.attestation.ts,
       };
       rec.simulated = att.simulated?.note ?? null;
       const tx = new Transaction().add(

@@ -115,6 +115,9 @@ export class Oracle {
     const [quotes, peg] = await Promise.all([this.quotes([r]), this.cg.usdcPeg()]);
     const q: TokenQuote | undefined = quotes.lookup(r);
     if (!q) throw new Error(`CoinGecko has no Solana price for ${r.mint}`);
+    // Tokens outside tokens.json (e.g. a mover found via /movers): take the
+    // symbol from CoinGecko's own coin index. Display only; best effort.
+    const symbol = r.symbol ?? (await this.cg.solanaIndex().then((i) => i.data.byMint.get(r.mint)?.symbol, () => undefined));
 
     const sim = this.simulation;
     const usdcUsd = sim.usdcPrice ?? peg.data.usd;
@@ -140,7 +143,7 @@ export class Oracle {
         ts: Number(attestation.ts),
       },
       display: {
-        symbol: r.symbol ?? null,
+        symbol: symbol ?? null,
         price_usd: assetUsd,
         /**
          * False when micro-USD rounding changed the signed price by >1%
@@ -183,7 +186,8 @@ export class Oracle {
     const category = opts.category ?? "solana-meme-coins";
     const direction = opts.direction ?? "losers";
     const limit = Math.min(Math.max(opts.limit ?? 5, 1), 20);
-    const [mk, mints] = await Promise.all([this.cg.markets(category), this.cg.solanaMints()]);
+    const [mk, idx] = await Promise.all([this.cg.markets(category), this.cg.solanaIndex()]);
+    const mints = { ...idx, data: idx.data.byId };
     const rows = mk.data
       .filter((c) => typeof c.price_change_percentage_24h === "number" && mints.data.has(c.id))
       .sort((a, b) => (direction === "losers" ? 1 : -1) * (a.price_change_percentage_24h! - b.price_change_percentage_24h!))

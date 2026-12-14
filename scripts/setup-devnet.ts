@@ -96,6 +96,13 @@ const POLICY: Policy = {
 
 /** Demo payees. Only public keys matter on-chain; secrets are not kept. */
 const PAYEE_NAMES = ["Acme Design Studio", "Nimbus Cloud Hosting", "Ledgerly Accounting", "Swap Desk"] as const;
+/** City · team labels shown in the app's allowlist (display only; the chain stores addresses). */
+const PAYEE_TEAMS: Record<(typeof PAYEE_NAMES)[number], string> = {
+  "Acme Design Studio": "Lisbon · Design agency",
+  "Nimbus Cloud Hosting": "Frankfurt · GPU hosting",
+  "Ledgerly Accounting": "São Paulo · Bookkeeping",
+  "Swap Desk": "Treasury · Token swaps (buys)",
+};
 
 interface Deployment {
   cluster: string;
@@ -109,7 +116,7 @@ interface Deployment {
   vault: string;
   vault_token: string;
   policy: Record<keyof Policy, string>;
-  payees: { name: string; address: string; token_account: string }[];
+  payees: { name: string; address: string; token_account: string; team?: string }[];
   attacker: { name: string; address: string; note: string };
   updated_at: string;
 }
@@ -315,7 +322,7 @@ async function main() {
     vault: vault.toBase58(),
     vault_token: vaultToken.toBase58(),
     policy: policyJson(POLICY),
-    payees: payeeOut.map((p) => ({ name: p.name, address: p.address.toBase58(), token_account: p.token.toBase58() })),
+    payees: payeeOut.map((p) => ({ name: p.name, team: PAYEE_TEAMS[p.name as (typeof PAYEE_NAMES)[number]], address: p.address.toBase58(), token_account: p.token.toBase58() })),
     attacker: { name: "attacker (from injected invoice)", address: attacker.toBase58(), note: "Deliberately NOT allowlisted" },
     updated_at: new Date().toISOString(),
   };

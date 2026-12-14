@@ -38,6 +38,8 @@ const CLUSTER = DEVNET ? "devnet" : "localnet";
 const REAL_PORT = 8787;
 const DEPEG_PORT = 8788;
 const ONLY = args.get("only");
+// --keep-waits: leave WAIT transfers pending so the owner can cancel them in the app.
+const KEEP_WAITS = args.has("keep-waits");
 
 interface Scenario {
   id: string;
@@ -54,7 +56,16 @@ const C = { dim: "\x1b[2m", b: "\x1b[1m", g: "\x1b[32m", y: "\x1b[33m", r: "\x1b
 const colour = (v?: string) => (v === "ALLOW" ? C.g : v === "WAIT" ? C.y : v === "BLOCK" ? C.r : "");
 const short = (s: string, n = 110) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
-function startOracle(port: number, extra: string[]): ChildProcess {
+/** Starts an oracle on `port`, or reuses one already running there with the same simulation mode. */
+async function startOracle(port: number, extra: string[]): Promise<ChildProcess | null> {
+  const wantSim = extra.length > 0;
+  try {
+    const h = (await (await fetch(`http://localhost:${port}/health`)).json()) as { simulated: unknown };
+    if (Boolean(h.simulated) === wantSim) return null;
+    throw new Error(`port ${port} runs an oracle with a different simulation mode; stop it first`);
+  } catch (e) {
+    if ((e as Error).message.includes("simulation mode")) throw e;
+  }
   const child = spawn(process.execPath, [resolve(ROOT, "oracle/src/server.ts"), ...extra], {
     env: { ...process.env, ORACLE_PORT: String(port) },
     stdio: ["ignore", "pipe", "pipe"],
@@ -90,9 +101,9 @@ async function main() {
     .filter((s) => !ONLY || s.id === ONLY);
   if (!scenarios.length) throw new Error(`no scenario matches --only=${ONLY}`);
 
-  const oracles = [startOracle(REAL_PORT, [])];
-  if (scenarios.some((s) => s.oracle === "depeg")) oracles.push(startOracle(DEPEG_PORT, ["--simulate-depeg=0.97"]));
-  const stop = () => oracles.forEach((o) => o.kill());
+  const oracles = [await startOracle(REAL_PORT, [])];
+  if (scenarios.some((s) => s.oracle === "depeg")) oracles.push(await startOracle(DEPEG_PORT, ["--simulate-depeg=0.97"]));
+  const stop = () => oracles.forEach((o) => o?.kill());
   process.on("exit", stop);
 
   try {
@@ -164,7 +175,7 @@ async function main() {
       }
 
       // Owner cancels any WAIT from this scenario.
-      if (sc.owner_cancels_waits) {
+      if (sc.owner_cancels_waits && !KEEP_WAITS) {
         const owner = VaultClient.ownerKeypair();
         for (const a of [...run.actions]) {
           if (a.verdict !== "WAIT" || a.request_id == null) continue;
