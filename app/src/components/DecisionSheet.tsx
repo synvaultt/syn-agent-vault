@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE, SPRING } from "../motion.tsx";
 import type { Decision, VaultView } from "../types.ts";
 import { REASON_TEXT, pct, price, usd } from "../lib.ts";
 import { IconClose, IconExternal, IconSpinner } from "../icons.tsx";
@@ -11,38 +13,27 @@ const ACTOR: Record<string, string> = {
   manual: "You, from the Pay screen (sent with the agent key)",
 };
 
-export function DecisionSheet({
-  d,
-  vault,
-  onClose,
-  onCancel,
-}: {
+interface Props {
   d: Decision | null;
   vault: VaultView | null;
   onClose: () => void;
   onCancel: (requestId: number) => Promise<void>;
-}) {
-  const [shown, setShown] = useState<Decision | null>(d);
-  const [closing, setClosing] = useState(false);
+}
+
+const wide = () => matchMedia("(min-width: 768px)").matches;
+
+export function DecisionSheet(props: Props) {
+  return <AnimatePresence>{props.d && <Sheet key="sheet" {...props} d={props.d} />}</AnimatePresence>;
+}
+
+function Sheet({ d, vault, onClose, onCancel }: Props & { d: Decision }) {
+  const shown = d;
   const [busy, setBusy] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  const [side] = useState(wide);
+  const off = side ? { x: "100%" } : { y: "100%" };
 
   useEffect(() => {
-    if (d) {
-      setShown(d);
-      setClosing(false);
-    } else if (shown) {
-      setClosing(true);
-      const t = setTimeout(() => {
-        setShown(null);
-        setClosing(false);
-      }, 240);
-      return () => clearTimeout(t);
-    }
-  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!d) return;
     const prev = document.activeElement as HTMLElement | null;
     panel.current?.focus();
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -53,9 +44,8 @@ export function DecisionSheet({
       document.body.style.overflow = "";
       prev?.focus?.();
     };
-  }, [d, onClose]);
+  }, [onClose]);
 
-  if (!shown) return null;
   const a = shown.action;
   const cg = a.coingecko;
   const blocked = shown.verdict === "BLOCK";
@@ -65,14 +55,24 @@ export function DecisionSheet({
 
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={`Decision ${a.request_id ?? ""}`}>
-      <div className={`absolute inset-0 bg-black/55 backdrop-blur-[6px] ${closing ? "animate-fade-out" : "animate-fade-in"}`} onClick={onClose} />
-      <div
+      <motion.div
+        className="absolute inset-0 bg-black/55 backdrop-blur-[6px]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25, ease: EASE }}
+        onClick={onClose}
+      />
+      <motion.div
         ref={panel}
+        initial={off}
+        animate={{ x: 0, y: 0 }}
+        exit={{ ...off, transition: { duration: 0.25, ease: EASE } }}
+        transition={SPRING}
         tabIndex={-1}
         className={`absolute outline-none bg-[var(--surface)] border-[var(--line)] shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] flex flex-col
           inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[26px] border-t
-          md:inset-x-auto md:right-0 md:top-0 md:bottom-0 md:max-h-none md:w-[480px] md:rounded-none md:rounded-l-[26px] md:border-l md:border-t-0
-          ${closing ? "animate-sheet-out" : "animate-sheet-in"}`}
+          md:inset-x-auto md:right-0 md:top-0 md:bottom-0 md:max-h-none md:w-[480px] md:rounded-none md:rounded-l-[26px] md:border-l md:border-t-0`}
       >
         <div className="md:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-[var(--line)]" />
         <header className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[var(--line)]">
@@ -212,7 +212,7 @@ export function DecisionSheet({
             </section>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

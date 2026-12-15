@@ -1,0 +1,28 @@
+/* Landing page patterns. Motion lives in ../motion.tsx (Motion library); CSS here is static or one-shot, transform/opacity only. */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.lp-fade-right { -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 85%); mask-image: linear-gradient(90deg, transparent 30%, #000 85%); }
+@media (max-width: 1023px) { .lp-fade-right { -webkit-mask-image: linear-gradient(180deg, transparent 40%, #000 100%); mask-image: linear-gradient(180deg, transparent 40%, #000 100%); opacity: .45; } }
+.lp-dots { background-image: radial-gradient(circle, color-mix(in srgb, var(--subtle) 30%, transparent) 1px, transparent 1.2px); background-size: 20px 20px; }
+
+/* Hero verdict card cells */
+.lp-cell-pass { background: color-mix(in srgb, var(--ok) 70%, var(--surface-2)); }
+.lp-cell-fail { background: var(--alert); box-shadow: 0 0 18px -4px var(--alert); }
+.lp-cell-wait { background: var(--volt); box-shadow: 0 0 18px -4px var(--volt); }
+
+/* One small shake when the vault says no (transform only, plays once). */
+@keyframes lp-shake { 0%, 60% { transform: none; } 66% { transform: translateX(-5px) rotate(-4deg); } 74% { transform: translateX(4px) rotate(3deg); } 82% { transform: translateX(-2px); } 90%, 100% { transform: none; } }
+.lp-shake { animation: lp-shake 1.6s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Static dashed connector */
+.lp-vdash { background-image: linear-gradient(var(--subtle) 50%, transparent 50%); background-size: 1px 8px; opacity: .8; }
+
+@media (prefers-reduced-motion: reduce) { .lp-shake { animation: none !important; } }
+
+/* "The vault decides." — dashed rule line flows slowly; a new request fades in */
+@keyframes lp-dash { to { stroke-dashoffset: -20; } }
+.lp-flowdash { animation: lp-dash 1.6s linear infinite; }
+@keyframes lp-in { from { opacity: 0; } to { opacity: 1; } }
+.lp-in { animation: lp-in .3s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .lp-flowdash, .lp-in { animation: none !important; } }

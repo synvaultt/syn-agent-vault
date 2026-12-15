@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE, SPRING, STAGGER, useCalm } from "../motion.tsx";
 import type { Decision } from "../types.ts";
 import { SYMBOL } from "../brand.ts";
 import { ago, displayTarget, initials, usd } from "../lib.ts";
@@ -60,14 +62,23 @@ export function Amount({ value, struck, className = "" }: { value: number; struc
 
 /** One row in "Recent decisions" / Agent feed. */
 export function DecisionRow({ d, onOpen, fresh }: { d: Decision; onOpen: (d: Decision) => void; fresh?: boolean }) {
+  const calm = useCalm();
   const a = d.action;
   const verdictLabel = d.cancelled ? "CANCELLED" : d.verdict;
   const tone = d.verdict === "BLOCK" || d.verdict === "ERROR" ? "alert" : d.verdict === "WAIT" ? "volt" : "plain";
   return (
     <button
       onClick={() => onOpen(d)}
-      className={`row-btn w-full text-left flex items-center gap-3 sm:gap-3.5 px-2 sm:px-3 py-3 rounded-2xl min-w-0 ${fresh ? "animate-slide-in" : ""}`}
+      className="row-btn relative w-full text-left flex items-center gap-3 sm:gap-3.5 px-2 sm:px-3 py-3 rounded-2xl min-w-0"
     >
+      {fresh && !calm && (
+        <motion.span
+          className="absolute inset-0 rounded-2xl bg-[var(--volt-tint)] pointer-events-none"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 1.4, ease: EASE, delay: 0.3 }}
+        />
+      )}
       <Avatar name={d.target} tone={tone} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 min-w-0">
@@ -90,6 +101,38 @@ export function DecisionRow({ d, onOpen, fresh }: { d: Decision; onOpen: (d: Dec
         <Amount value={d.amount} struck={d.verdict === "BLOCK"} className="text-[14px] sm:text-[15px] sm:min-w-[84px] text-right" />
       </span>
     </button>
+  );
+}
+
+/**
+ * A list of decisions: the first render staggers in; later, new decisions slide in at the top
+ * and the rest move down smoothly (layout animation, transform only).
+ */
+export function DecisionList({ items, onOpen, fresh }: { items: Decision[]; onOpen: (d: Decision) => void; fresh: Set<string> }) {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  const calm = useCalm();
+  const isFirst = !mounted.current;
+  return (
+    <div className="-mx-2 sm:-mx-3">
+      <AnimatePresence initial={!calm} mode="popLayout">
+        {items.map((d, k) => (
+          <motion.div
+            key={d.key}
+            layout="position"
+            className="border-t border-[var(--line)] first:border-t-0"
+            initial={isFirst ? { opacity: 0, y: 16 } : { opacity: 0, y: -18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            transition={isFirst ? { duration: 0.45, ease: EASE, delay: Math.min(k, 8) * STAGGER } : SPRING}
+          >
+            <DecisionRow d={d} onOpen={onOpen} fresh={fresh.has(d.key)} />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
   );
 }
 

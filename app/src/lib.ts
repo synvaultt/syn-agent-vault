@@ -205,7 +205,7 @@ const VIEWS: View[] = ["overview", "pay", "feed", "allowlist", "market", "policy
 
 export function useRoute(): [View, (v: View) => void] {
   const read = () => {
-    const h = location.hash.replace(/^#\/?/, "") as View;
+    const h = location.hash.replace(/^#\/?/, "").split("?")[0] as View;
     return VIEWS.includes(h) ? h : "overview";
   };
   const [view, setView] = useState<View>(read);
@@ -226,6 +226,14 @@ export function useRoute(): [View, (v: View) => void] {
     else apply();
   };
   return [view, go];
+}
+
+/** Landing-page deep link: /app/#/pay?preset=allow|wait|drain */
+export type Preset = "allow" | "wait" | "drain";
+export function readPreset(): Preset | null {
+  const q = location.hash.split("?")[1];
+  const p = q ? new URLSearchParams(q).get("preset") : null;
+  return p === "allow" || p === "wait" || p === "drain" ? p : null;
 }
 
 // ── Safe localStorage ──────────────────────────────────────────────────────

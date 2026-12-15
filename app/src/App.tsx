@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { motion, stagger, useAnimate } from "motion/react";
+import { EASE, MotionRoot, SPRING, STAGGER, useCalm } from "./motion.tsx";
 import { LOCKUP } from "./brand.ts";
 import { displayTarget, post, store, toDecisions, useMarket, usePoll, useRoute, usd, type View } from "./lib.ts";
 import type { AgentRun, Decision, Job, VaultView } from "./types.ts";
-import { IconSend, IconUsers } from "./icons.tsx";
+import { IconArrowLeft, IconSend, IconUsers } from "./icons.tsx";
 import { IconBook, IconChart, IconDrop, IconExternal, IconFeed, IconHelp, IconHome, IconMoon, IconPlay, IconShield, IconSpinner, IconSun, IconSyringe, IconTrendDown } from "./icons.tsx";
 import { Attribution } from "./components/bits.tsx";
 import { ToastProvider, useToast } from "./components/Toasts.tsx";
@@ -69,7 +71,7 @@ function Shell() {
   const market = useMarket();
   const job = jobPoll.data?.job ?? null;
   const [open, setOpen] = useState<Decision | null>(null);
-  const [tour, setTour] = useState(() => !SNAPSHOT && !new URLSearchParams(location.search).has("notour") && store.get("syn-tour-seen") == null);
+  const [tour, setTour] = useState(() => !SNAPSHOT && !new URLSearchParams(location.search).has("notour") && !location.hash.includes("preset=") && store.get("syn-tour-seen") == null);
 
   const payees = useMemo(() => new Map((vault.data?.allowlist ?? []).filter((a) => a.name).map((a) => [a.address, a.name!])), [vault.data]);
   const decisions = useMemo(() => toDecisions(feed.data?.runs ?? [], payees), [feed.data, payees]);
@@ -155,15 +157,18 @@ function Shell() {
         <div className="px-2 mt-1 label !text-[10px]">Agent Vault</div>
         <nav className="mt-8 grid gap-1" aria-label="Main">
           {NAV.map((n) => (
-            <button key={n.id} onClick={() => go(n.id)} className={`nav-item ${view === n.id ? "on" : ""}`} aria-current={view === n.id ? "page" : undefined}>
-              <n.icon size={20} />
-              {n.label}
+            <button key={n.id} onClick={() => go(n.id)} className={`nav-item relative ${view === n.id ? "on" : ""}`} aria-current={view === n.id ? "page" : undefined}>
+              {view === n.id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[14px] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line)]" transition={SPRING} />}
+              <span className="relative flex items-center gap-[14px]">
+                <n.icon size={20} />
+                {n.label}
+              </span>
             </button>
           ))}
         </nav>
         <div className="mt-auto grid gap-1">
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--line)] px-3 py-1.5 font-mono text-[11px] tracking-[.1em] uppercase text-[var(--muted)] mb-3">
-            <span className={`w-2 h-2 rounded-full ${vault.error ? "bg-[var(--alert)]" : "bg-[var(--volt)] animate-pulse-soft"}`} />
+            <span className={`w-2 h-2 rounded-full ${vault.error ? "bg-[var(--alert)]" : "bg-[var(--volt)]"}`} />
             {v?.cluster ?? "…"} · syn_vault
           </span>
           {v && (
@@ -171,9 +176,15 @@ function Shell() {
               <IconExternal size={17} /> Program on Explorer
             </a>
           )}
+          <a className="nav-link" href="/">
+            <IconArrowLeft size={17} /> About Syn
+          </a>
           <button className="nav-link" onClick={() => setTour(true)}>
-            <IconBook size={17} /> How it works
+            <IconHelp size={17} /> How it works
           </button>
+          <a className="nav-link" href="/docs/">
+            <IconBook size={17} /> Documentation
+          </a>
           <div className="px-3 pt-2">
             <Attribution className="!text-[10px]" />
           </div>
@@ -221,7 +232,7 @@ function Shell() {
             <span className="font-semibold text-[var(--alert-text)]">Vault frozen.</span> Every request is blocked with reason 1 FROZEN until the owner unfreezes it.
           </div>
         )}
-        <div key={view} className="view-enter">
+        <ViewIn key={view}>
           {view === "overview" && (
             <OverviewView vault={v} market={market.data} decisions={decisions} fresh={fresh} job={job} onOpen={setOpen} onFreeze={freeze} onCancel={cancel} go={go} />
           )}
@@ -230,6 +241,7 @@ function Shell() {
               vault={v}
               market={market.data}
               job={job}
+              onRun={run}
               onPaid={() => {
                 feed.reload();
                 vault.reload();
@@ -242,7 +254,7 @@ function Shell() {
             <MarketScreen market={market.data} error={market.error} floor={v?.policy.usdc_depeg_floor_usd ?? 0.985} maxDrop={v?.policy.max_24h_drop_pct_for_buys ?? 15} />
           )}
           {view === "policy" && <PolicyView vault={v} market={market.data} />}
-        </div>
+        </ViewIn>
         {running && <span className="sr-only">The agent is running.</span>}
       </main>
 
@@ -252,9 +264,12 @@ function Shell() {
         aria-label="Main"
       >
         {NAV.map((n) => (
-          <button key={n.id} onClick={() => go(n.id)} className={`tab-item ${view === n.id ? "on" : ""}`} aria-current={view === n.id ? "page" : undefined}>
-            <n.icon size={21} />
-            <span>{n.short}</span>
+          <button key={n.id} onClick={() => go(n.id)} className={`tab-item relative ${view === n.id ? "on" : ""}`} aria-current={view === n.id ? "page" : undefined}>
+            {view === n.id && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-2xl bg-[var(--surface-2)]" transition={SPRING} />}
+            <span className="relative flex flex-col items-center gap-[3px] min-w-0 max-w-full">
+              <n.icon size={21} />
+              <span className="truncate max-w-full">{n.short}</span>
+            </span>
           </button>
         ))}
       </nav>
@@ -263,6 +278,19 @@ function Shell() {
       <Tour open={tour} onClose={closeTour} />
     </div>
   );
+}
+
+/** A view's entrance: its cards fade up one after another (60–80 ms apart), once. */
+function ViewIn({ children }: { children: ReactNode }) {
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const calm = useCalm();
+  useLayoutEffect(() => {
+    if (calm || !scope.current) return;
+    const cards = [...scope.current.querySelectorAll<HTMLElement>(".card, [data-enter]")].filter((el) => !el.parentElement?.closest(".card"));
+    if (!cards.length) return;
+    animate(cards, { opacity: [0, 1], y: [16, 0] }, { duration: 0.45, ease: EASE, delay: stagger(STAGGER) });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div ref={scope}>{children}</div>;
 }
 
 function ScenarioButton({ s, job, onRun, compact }: { s: (typeof SCENARIOS)[number]; job: Job | null; onRun: (id: string) => void; compact?: boolean }) {
@@ -285,8 +313,10 @@ function ScenarioButton({ s, job, onRun, compact }: { s: (typeof SCENARIOS)[numb
 
 export default function App() {
   return (
-    <ToastProvider>
-      <Shell />
-    </ToastProvider>
+    <MotionRoot>
+      <ToastProvider>
+        <Shell />
+      </ToastProvider>
+    </MotionRoot>
   );
 }

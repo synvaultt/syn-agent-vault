@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE, SPRING } from "../motion.tsx";
 
 export interface Toast {
   id: number;
@@ -14,11 +16,8 @@ export const useToast = () => useContext(Ctx);
 let seq = 0;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<(Toast & { leaving?: boolean })[]>([]);
-  const dismiss = useCallback((id: number) => {
-    setToasts((ts) => ts.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
-    setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), 220);
-  }, []);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const dismiss = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
   const push = useCallback(
     (t: Omit<Toast, "id">) => {
       const id = ++seq;
@@ -47,10 +46,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         role="status"
         aria-live="polite"
       >
+        <AnimatePresence initial={false} mode="popLayout">
         {toasts.map((t) => (
-          <div
+          <motion.div
             key={t.id}
-            className={`pointer-events-auto sm:max-w-[400px] rounded-2xl border bg-[var(--surface)] shadow-[0_18px_50px_-18px_rgba(0,0,0,.55)] px-4 py-3 text-[14.5px] leading-snug ${ring[t.tone]} ${t.leaving ? "animate-toast-out" : "animate-toast-in"}`}
+            layout="position"
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 24, transition: { duration: 0.2, ease: EASE } }}
+            transition={SPRING}
+            className={`pointer-events-auto sm:max-w-[400px] rounded-2xl border bg-[var(--surface)] shadow-[0_18px_50px_-18px_rgba(0,0,0,.55)] px-4 py-3 text-[14.5px] leading-snug ${ring[t.tone]}`}
           >
             <div className="flex items-start gap-3">
               <p className="flex-1 min-w-0">
@@ -72,8 +77,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {t.action.label}
               </button>
             )}
-          </div>
+          </motion.div>
         ))}
+        </AnimatePresence>
       </div>
     </Ctx.Provider>
   );

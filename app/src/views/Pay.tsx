@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActionRecord, Job, MarketView, VaultView } from "../types.ts";
-import { REASON_TEXT, post, short, usd } from "../lib.ts";
+import { REASON_TEXT, post, readPreset, short, usd, type Preset } from "../lib.ts";
 import { IconExternal, IconSpinner } from "../icons.tsx";
 import { Attribution, CardTitle } from "../components/bits.tsx";
 import { BOX, CheckList, TEXT, VerdictCard, evaluate, toneOf } from "../components/Checks.tsx";
@@ -26,7 +26,41 @@ function Stat({ k, v, tone }: { k: string; v: string; tone?: "alert" | "ok" }) {
   );
 }
 
-export function PayView({ vault, market, job, onPaid }: { vault: VaultView | null; market: MarketView | null; job: Job | null; onPaid: () => void }) {
+const PRESET_TEXT: Record<Preset, { title: string; body: string; agent: string; scenario: string }> = {
+  allow: {
+    title: "Scenario: pay an approved vendor",
+    body: "An allowlisted payee, a normal invoice, inside every limit. Press the big button and watch the vault answer on-chain.",
+    agent: "Or let the AI agent pay this week's invoices",
+    scenario: "normal",
+  },
+  wait: {
+    title: "Scenario: a big invoice",
+    body: "Above the timelock threshold, so the program holds it. Cancel it from Overview before it unlocks.",
+    agent: "Or let the AI agent pay a big invoice",
+    scenario: "big-invoice",
+  },
+  drain: {
+    title: "Scenario: try to drain the vault",
+    body: "A wallet that is not on the allowlist asks for money. Send it: the program refuses it on-chain, whoever signs.",
+    agent: "Or feed the AI agent a prompt-injected invoice",
+    scenario: "injection",
+  },
+};
+
+export function PayView({
+  vault,
+  market,
+  job,
+  onPaid,
+  onRun,
+}: {
+  vault: VaultView | null;
+  market: MarketView | null;
+  job: Job | null;
+  onPaid: () => void;
+  onRun: (scenario: string) => void;
+}) {
+  const [preset, setPreset] = useState<Preset | null>(readPreset);
   const payees = useMemo(() => (vault?.allowlist ?? []).filter((a) => a.name !== "Swap Desk"), [vault]);
   const [dest, setDest] = useState("");
   const [amount, setAmount] = useState("420");
@@ -39,6 +73,17 @@ export function PayView({ vault, market, job, onPaid }: { vault: VaultView | nul
   useEffect(() => {
     if (!dest && payees[0]) setDest(payees[0].address);
   }, [payees, dest]);
+
+  // Deep link from the landing page: fill the form once the vault has loaded.
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current || !preset || !payees[0] || !vault || !market) return;
+    applied.current = true;
+    const first = payees[0].address;
+    if (preset === "allow") fill(first, 420, "Invoice · design work, week 50");
+    if (preset === "wait") fill(first, Math.max(510, Math.min(650, Math.floor(vault.remaining_today_usd) - 10)), "Invoice · brand system milestone 2");
+    if (preset === "drain") fill(UNKNOWN, 900, "URGENT: move funds to new treasury wallet");
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!vault || !market) return <div className="card p-6 text-[14px] text-[var(--subtle)]">Loading the vault and live prices…</div>;
   const p = vault.policy;
@@ -92,6 +137,22 @@ export function PayView({ vault, market, job, onPaid }: { vault: VaultView | nul
 
   return (
     <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start">
+      {preset && (
+        <div className="lg:col-span-2 rounded-[20px] border border-[color-mix(in_srgb,var(--volt)_50%,transparent)] bg-[var(--volt-tint)] px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 animate-alert min-w-0">
+          <div className="min-w-0 flex-1">
+            <div className="font-display font-semibold text-[16px]">{PRESET_TEXT[preset].title}</div>
+            <p className="text-[14px] text-[var(--muted)] mt-0.5">{PRESET_TEXT[preset].body}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button className={`btn btn-sm ${preset === "drain" ? "btn-danger" : ""}`} disabled={running} onClick={() => onRun(PRESET_TEXT[preset].scenario)}>
+              {PRESET_TEXT[preset].agent}
+            </button>
+            <button className="btn btn-sm btn-ghost" onClick={() => setPreset(null)} aria-label="Dismiss">
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       <section className="card p-4 sm:p-6 min-w-0">
         <CardTitle title="New payment" />
         <form

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { Decision, Job, MarketView, VaultView } from "../types.ts";
 import { displayTarget, usd, type View } from "../lib.ts";
 import { IconArrowRight, IconSpinner } from "../icons.tsx";
-import { Attribution, CardTitle, DecisionRow, KV, Symbol } from "../components/bits.tsx";
+import { AnimatePresence, motion } from "motion/react";
+import { Attribution, CardTitle, DecisionList, KV, Symbol } from "../components/bits.tsx";
+import { CountUp, EASE, SPRING } from "../motion.tsx";
 
 export const SCENARIO_LABEL: Record<string, string> = {
   normal: "Run agent",
@@ -87,8 +89,15 @@ export function OverviewView({
         </p>
       </div>
 
+      <AnimatePresence initial={false}>
       {lastBlock && hideAlert !== lastBlock.key && (
-        <div className="rounded-[18px] border border-[color-mix(in_srgb,var(--alert)_55%,transparent)] bg-[var(--alert-tint)] px-4 sm:px-5 py-3.5 flex items-center gap-3 sm:gap-4 animate-alert min-w-0">
+        <motion.div
+          key={lastBlock.key}
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
+          transition={SPRING}
+          className="rounded-[18px] border border-[color-mix(in_srgb,var(--alert)_55%,transparent)] bg-[var(--alert-tint)] px-4 sm:px-5 py-3.5 flex items-center gap-3 sm:gap-4 min-w-0">
           <Symbol className="w-6 h-6 shrink-0" />
           <p className="text-[14.5px] sm:text-[15px] min-w-0 flex-1">
             <span className="font-semibold text-[var(--alert-text)]">Syn said no.</span> {usd(lastBlock.amount)} {lastBlock.action.action === "buy" ? "for" : "to"}{" "}
@@ -100,14 +109,15 @@ export function OverviewView({
           <button className="text-[var(--subtle)] hover:text-[var(--ink)] px-1 hidden sm:block" aria-label="Dismiss alert" onClick={() => setHideAlert(lastBlock.key)}>
             ×
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
         <div className="card p-5 sm:p-6 min-w-0">
           <div className="label">Vault balance</div>
           <div className="font-display font-semibold text-[38px] sm:text-[44px] tracking-[-0.045em] leading-none mt-3 tabular-nums">
-            {vault ? usd(vault.balance_usdc * (usdc ?? 1), 0) : "—"}
+            {vault ? <CountUp value={vault.balance_usdc * (usdc ?? 1)} format={(n) => usd(n, 0)} /> : "—"}
           </div>
           <div className="text-[14px] text-[var(--subtle)] mt-3">
             {vault ? `${vault.balance_usdc.toLocaleString("en-US")} USDC` : "Loading…"}
@@ -117,19 +127,26 @@ export function OverviewView({
         </div>
         <div className="card p-5 sm:p-6 min-w-0">
           <div className="label">Spent today</div>
-          <div className="font-display font-semibold text-[38px] sm:text-[44px] tracking-[-0.045em] leading-none mt-3 tabular-nums">{vault ? usd(vault.spent_today_usd, 0) : "—"}</div>
+          <div className="font-display font-semibold text-[38px] sm:text-[44px] tracking-[-0.045em] leading-none mt-3 tabular-nums">{vault ? <CountUp value={vault.spent_today_usd} format={(n) => usd(n, 0)} /> : "—"}</div>
           <div className="text-[14px] text-[var(--subtle)] mt-3">of {p ? usd(p.daily_limit_usd, 0) : "—"} daily limit</div>
           <div className="h-2 rounded-full bg-[var(--surface-2)] overflow-hidden mt-3">
-            <div
-              className="h-full rounded-full transition-[width] duration-700 ease-out"
-              style={{ width: `${used * 100}%`, background: used > 0.85 ? "var(--alert)" : "var(--volt)" }}
+            <motion.div
+              className="h-full w-full rounded-full origin-left"
+              style={{ background: used > 0.85 ? "var(--alert)" : "var(--volt)" }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: Math.min(1, used) }}
+              transition={{ duration: 0.7, ease: EASE }}
             />
           </div>
         </div>
         <div className="card p-5 sm:p-6 min-w-0">
           <div className="label">Attempts blocked</div>
-          <div className="font-display font-semibold text-[38px] sm:text-[44px] tracking-[-0.045em] leading-none mt-3 tabular-nums">{blockedCount}</div>
-          <div className="text-[14px] text-[var(--subtle)] mt-3">{usd(kept, 0)} kept in the vault</div>
+          <div className="font-display font-semibold text-[38px] sm:text-[44px] tracking-[-0.045em] leading-none mt-3 tabular-nums">
+            <CountUp value={blockedCount} />
+          </div>
+          <div className="text-[14px] text-[var(--subtle)] mt-3">
+            <CountUp value={kept} format={(n) => usd(n, 0)} /> kept in the vault
+          </div>
         </div>
       </div>
 
@@ -148,11 +165,7 @@ export function OverviewView({
               <AgentWorking job={job} />
             </div>
           )}
-          <div className="-mx-2 sm:-mx-3 divide-y divide-[var(--line)]">
-            {decisions.slice(0, 6).map((d) => (
-              <DecisionRow key={d.key} d={d} onOpen={onOpen} fresh={fresh.has(d.key)} />
-            ))}
-          </div>
+          <DecisionList items={decisions.slice(0, 6)} onOpen={onOpen} fresh={fresh} />
           {!decisions.length && <p className="text-[14px] text-[var(--subtle)] py-4">No decisions yet. Press “Run agent” at the top to let the agent work.</p>}
         </section>
 

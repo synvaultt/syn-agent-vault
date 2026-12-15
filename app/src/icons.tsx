@@ -101,6 +101,11 @@ export const IconArrowRight = (p: P) => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Svg>
 );
+export const IconArrowLeft = (p: P) => (
+  <Svg {...p}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </Svg>
+);
 export const IconDownload = (p: P) => (
   <Svg {...p}>
     <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />

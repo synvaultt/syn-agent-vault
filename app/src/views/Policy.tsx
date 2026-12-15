@@ -49,7 +49,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3.5 py-2.5 text-[14px] hover:bg-[var(--surface-2)] transition-colors">
       <span>{label}</span>
       <span className={`relative w-9 h-5 rounded-full transition-colors ${on ? "bg-[var(--volt)]" : "bg-[var(--line)]"}`}>
-        <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-[var(--surface)] shadow transition-[left] duration-200 ${on ? "left-[18px]" : "left-0.5"}`} />
+        <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[var(--surface)] shadow transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] ${on ? "translate-x-4" : ""}`} />
       </span>
     </button>
   );

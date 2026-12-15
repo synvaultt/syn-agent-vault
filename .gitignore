@@ -25,3 +25,9 @@ agent/runs/
 
 # Visual reference screenshots (not part of the repo)
 syn-ref/
+
+# Animation reference (not part of the repo)
+flow-ref/
+
+# Docs reference (not part of the repo)
+docs-ref/

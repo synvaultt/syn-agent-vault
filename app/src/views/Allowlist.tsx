@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE, SPRING, STAGGER } from "../motion.tsx";
 import type { VaultView } from "../types.ts";
 import { post, short } from "../lib.ts";
 import { IconClose, IconExternal, IconSpinner } from "../icons.tsx";
@@ -13,7 +15,13 @@ interface Result {
   explorer: string;
 }
 
-function AddModal({ open, onClose, onDone, vault }: { open: boolean; onClose: () => void; onDone: (r: Result) => void; vault: VaultView }) {
+type ModalProps = { open: boolean; onClose: () => void; onDone: (r: Result) => void; vault: VaultView };
+
+function AddModal(props: ModalProps) {
+  return <AnimatePresence>{props.open && <AddForm key="add" {...props} />}</AnimatePresence>;
+}
+
+function AddForm({ open, onClose, onDone, vault }: ModalProps) {
   const [address, setAddress] = useState("");
   const [name, setName] = useState("");
   const [team, setTeam] = useState("");
@@ -61,9 +69,20 @@ function AddModal({ open, onClose, onDone, vault }: { open: boolean; onClose: ()
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="add-title">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-[8px] animate-fade-in" onClick={() => !busy && onClose()} />
-      <form
-        className="relative w-full sm:max-w-[520px] max-h-[94dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_40px_100px_-30px_rgba(0,0,0,.7)] animate-modal-in"
+      <motion.div
+        className="absolute inset-0 bg-black/60 backdrop-blur-[8px]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25, ease: EASE }}
+        onClick={() => !busy && onClose()}
+      />
+      <motion.form
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 12, scale: 0.98, transition: { duration: 0.2, ease: EASE } }}
+        transition={SPRING}
+        className="relative w-full sm:max-w-[520px] max-h-[94dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_40px_100px_-30px_rgba(0,0,0,.7)]"
         onSubmit={(e) => {
           e.preventDefault();
           if (valid && !busy) submit();
@@ -103,7 +122,7 @@ function AddModal({ open, onClose, onDone, vault }: { open: boolean; onClose: ()
             {busy ? "Signing with the owner key…" : vault.allowlist.length >= MAX ? `The allowlist is full (${MAX})` : "Add to allowlist"}
           </button>
         </div>
-      </form>
+      </motion.form>
     </div>
   );
 }
@@ -148,11 +167,20 @@ export function AllowlistView({ vault, onChanged }: { vault: VaultView | null; o
         )}
       </div>
 
-      <div className="mt-4 -mx-2 sm:-mx-3 divide-y divide-[var(--line)]">
-        {vault.allowlist.map((a) => {
+      <div className="mt-4 -mx-2 sm:-mx-3">
+        <AnimatePresence initial={true} mode="popLayout">
+        {vault.allowlist.map((a, k) => {
           const name = a.name ?? short(a.address, 5);
           return (
-            <div key={a.address} className="flex items-center gap-3 sm:gap-3.5 px-2 sm:px-3 py-3 min-w-0 animate-slide-in">
+            <motion.div
+              key={a.address}
+              layout="position"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE, delay: Math.min(k, 8) * STAGGER } }}
+              exit={{ opacity: 0, x: -16, transition: { duration: 0.25, ease: EASE } }}
+              transition={SPRING}
+              className="flex items-center gap-3 sm:gap-3.5 px-2 sm:px-3 py-3 min-w-0 border-t border-[var(--line)] first:border-t-0"
+            >
               <Avatar name={name} />
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-medium truncate">{name}</div>
@@ -181,9 +209,10 @@ export function AllowlistView({ vault, onChanged }: { vault: VaultView | null; o
                     <IconClose size={15} />
                   </button>
                 ))}
-            </div>
+            </motion.div>
           );
         })}
+        </AnimatePresence>
       </div>
 
       <div className="mt-4 pt-3 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[var(--subtle)]">

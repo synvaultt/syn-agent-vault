@@ -20,7 +20,7 @@ main article {
   transition: background-color .2s, color .2s;
 }
 .nav-item:hover { background: var(--surface-2); color: var(--ink); }
-.nav-item.on { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.nav-item.on { color: var(--ink); }
 .nav-item.on svg { color: var(--volt-text); }
 .nav-link {
   display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px;
@@ -31,7 +31,7 @@ main article {
   display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px;
   border-radius: 16px; font-size: 10.5px; color: var(--subtle); min-width: 0; transition: background-color .2s, color .2s;
 }
-.tab-item.on { background: var(--surface-2); color: var(--ink); }
+.tab-item.on { color: var(--ink); }
 .tab-item.on svg { color: var(--volt-text); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -53,38 +53,36 @@ main article {
 .range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--volt); border: 3px solid var(--surface); }
 .range:active::-webkit-slider-thumb { transform: scale(1.15); }
 
-/* ── Motion ────────────────────────────────────────────────────────────── */
-@keyframes slide-in { from { opacity: 0; transform: translateY(-10px); background: var(--volt-tint); } to { opacity: 1; transform: none; } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes sheet-in-r { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes sheet-out-r { to { transform: translateX(100%); } }
-@keyframes sheet-in-b { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes sheet-out-b { to { transform: translateY(100%); } }
-@keyframes modal-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes step-next { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
-@keyframes step-prev { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
-@keyframes alert-in { 0% { opacity: 0; transform: translateY(-8px); } 60% { opacity: 1; transform: none; } 70% { transform: translateX(-4px); } 80% { transform: translateX(3px); } 100% { transform: none; } }
-@keyframes view-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-
-.animate-slide-in { animation: slide-in .6s cubic-bezier(.2,.7,.2,1) both; }
-.animate-toast-in { animation: toast-in .35s cubic-bezier(.2,.9,.3,1.1) both; }
-.animate-toast-out { animation: toast-out .22s ease-in both; }
-.animate-fade-in { animation: fade-in .25s ease both; }
-.animate-fade-out { animation: fade-out .24s ease both; }
-.animate-sheet-in { animation: sheet-in-b .32s cubic-bezier(.2,.8,.2,1) both; }
-.animate-sheet-out { animation: sheet-out-b .24s ease-in both; }
-@media (min-width: 768px) {
-  .animate-sheet-in { animation-name: sheet-in-r; }
-  .animate-sheet-out { animation-name: sheet-out-r; }
+/* ── Motion ────────────────────────────────────────────────────────────────
+   Orchestrated motion is in motion.tsx (Motion library). CSS covers hover, press
+   and a few one-shot entrances. One curve, transform/opacity only, 200–400 ms. */
+:root { --ease: cubic-bezier(.2,.8,.2,1); }
+@theme {
+  --animate-pop: pop .3s cubic-bezier(.2,.8,.2,1) both;
+  --animate-shake: shake .4s cubic-bezier(.2,.8,.2,1) both;
 }
-.animate-modal-in { animation: modal-in .4s cubic-bezier(.2,.9,.3,1.1) both; }
-.animate-step-next { animation: step-next .38s cubic-bezier(.2,.7,.2,1) both; }
-.animate-step-prev { animation: step-prev .38s cubic-bezier(.2,.7,.2,1) both; }
-.animate-alert { animation: alert-in .7s ease both; }
-.view-enter { animation: view-in .35s cubic-bezier(.2,.7,.2,1) both; }
+
+/* Press, hover, focus */
+.btn, .icon-btn { transition: transform .2s var(--ease), background-color .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease), filter .2s var(--ease), opacity .2s var(--ease); }
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled), .nav-item:active, .tab-item:active, .row-btn:active { transform: scale(.98); }
+.nav-item, .tab-item, .row-btn, .seg button, .nav-link { transition: transform .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease); }
+.lift { transition: transform .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease); }
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink) 24%, var(--line)); box-shadow: 0 18px 44px -28px rgba(0,0,0,.6); }
+  .btn:not(:disabled):not(.btn-ghost):hover { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
+}
+:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
+.field:focus-visible { outline: none; }
+
+@keyframes slide-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes step-next { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes step-prev { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes alert-in { 0% { opacity: 0; transform: translateY(-8px); } 60% { opacity: 1; transform: none; } 72% { transform: translateX(-3px); } 86% { transform: translateX(2px); } 100% { transform: none; } }
+
+.animate-slide-in { animation: slide-in .35s var(--ease) both; }
+.animate-step-next { animation: step-next .32s var(--ease) both; }
+.animate-step-prev { animation: step-prev .32s var(--ease) both; }
+.animate-alert { animation: alert-in .5s var(--ease) both; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
 
 /* ── Tour illustrations ────────────────────────────────────────────────── */
@@ -94,27 +92,26 @@ main article {
   background-size: 18px 18px;
 }
 .tour-card { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 12px 14px; }
-@keyframes t-pop { from { opacity: 0; transform: translateY(10px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes t-pop { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes t-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes t-slide { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-@keyframes t-packet { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 10px); opacity: 0; } }
-@keyframes t-stamp { 0%, 40% { opacity: 0; transform: scale(1.6) rotate(-8deg); } 55% { opacity: 1; transform: scale(.95) rotate(-3deg); } 65%, 100% { opacity: 1; transform: rotate(-3deg); } }
-@keyframes t-verdict { 0% { opacity: 0; transform: translateY(10px); } 6%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-10px); } }
-@keyframes t-press { 0%, 100% { transform: none; box-shadow: none; } 8% { transform: scale(.94); } 16% { transform: none; box-shadow: 0 0 0 4px var(--volt-tint); border-color: var(--volt); } 30% { box-shadow: none; } }
-@keyframes t-block { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: none; } }
+@keyframes t-slide { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes t-track { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+@keyframes t-stamp { 0%, 40% { opacity: 0; transform: scale(1.4) rotate(-8deg); } 70% { opacity: 1; transform: scale(.97) rotate(-3deg); } 100% { opacity: 1; transform: rotate(-3deg); } }
+@keyframes t-press { 0%, 100% { transform: none; } 40% { transform: scale(.98); } }
+@keyframes t-block { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
 @keyframes t-bar-top { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes t-slash { from { stroke-dasharray: 0 60; } to { stroke-dasharray: 60 0; } }
-.tour-pop { animation: t-pop .55s cubic-bezier(.2,.9,.3,1.2) both; }
-.tour-fade { animation: t-fade .6s ease both; }
-.tour-slide { animation: t-slide .5s cubic-bezier(.2,.7,.2,1) both; }
-.tour-packet { position: absolute; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--volt); box-shadow: 0 0 12px var(--volt); animation: t-packet 1.6s ease-in-out .6s infinite; }
-.tour-stamp { animation: t-stamp 1.6s ease both; }
-.tour-verdict { position: absolute; left: 50%; top: 0; translate: -50% 0; white-space: nowrap; opacity: 0; animation: t-verdict 4.2s ease infinite; }
-.tour-press { animation: t-press 2.4s ease infinite; }
-.tour-block { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; animation: t-block .5s cubic-bezier(.2,.9,.3,1.2) both; }
-.tour-symbol svg rect:first-of-type { animation: t-bar-top .5s cubic-bezier(.2,.9,.3,1.2) .1s both; }
-.tour-symbol svg rect:last-of-type { animation: t-bar-top .5s cubic-bezier(.2,.9,.3,1.2) .2s both reverse; animation-direction: normal; }
-.tour-symbol svg line { animation: t-slash .5s ease-out .45s both; }
+.tour-pop { animation: t-pop .4s var(--ease) both; }
+.tour-fade { animation: t-fade .4s var(--ease) both; }
+.tour-slide { animation: t-slide .4s var(--ease) both; }
+.tour-track { position: absolute; inset: 0; animation: t-track .6s var(--ease) .5s 2 both; }
+.tour-packet { position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--volt); box-shadow: 0 0 12px var(--volt); }
+.tour-stamp { animation: t-stamp .7s var(--ease) .6s both; }
+.tour-press { animation: t-press .3s var(--ease) both; }
+.tour-block { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; animation: t-block .4s var(--ease) both; }
+.tour-symbol svg rect:first-of-type { animation: t-bar-top .4s var(--ease) .1s both; }
+.tour-symbol svg rect:last-of-type { animation: t-bar-top .4s var(--ease) .2s both; }
+.tour-symbol svg line { animation: t-slash .4s var(--ease) .45s both; }
 
 .btn-lg { padding: 1rem 1.25rem; font-size: 16.5px; border-radius: 16px; }
 .select { appearance: none; -webkit-appearance: none; padding-right: 2.5rem; cursor: pointer;

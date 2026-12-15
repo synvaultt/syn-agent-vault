@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { SYMBOL } from "../brand.ts";
+import { EASE, SPRING } from "../motion.tsx";
 
 /* ── Animated illustrations, one per step (pure SVG/CSS) ─────────────────── */
 
@@ -23,7 +25,9 @@ function Budget() {
         <div className="font-mono text-[11px] text-[var(--subtle)]">pay · buy</div>
       </div>
       <div className="relative w-14 sm:w-20 h-[2px] bg-[var(--line)] overflow-visible">
-        <span className="tour-packet" />
+        <span className="tour-track">
+          <span className="tour-packet" />
+        </span>
       </div>
       <div className="tour-card tour-pop !border-[color-mix(in_srgb,var(--volt)_55%,transparent)]" style={{ animationDelay: ".25s" }}>
         <div className="label !text-[9.5px]">Syn vault</div>
@@ -66,14 +70,14 @@ function Decide() {
       <div className="tour-card w-full max-w-[300px] flex items-center justify-between">
         <span className="text-[14px]">Pay 8,995 USDC → 2mM9…bd</span>
       </div>
-      <div className="relative h-8 w-[220px]">
-        <span className="tour-verdict badge badge-paid" style={{ animationDelay: "0s" }}>
+      <div className="flex flex-wrap justify-center gap-2 max-w-[320px]">
+        <span className="tour-pop badge badge-paid" style={{ animationDelay: ".15s" }}>
           ALLOW · 0
         </span>
-        <span className="tour-verdict badge badge-queued" style={{ animationDelay: "1.4s" }}>
+        <span className="tour-pop badge badge-queued" style={{ animationDelay: ".45s" }}>
           WAIT · 9 TIMELOCK
         </span>
-        <span className="tour-verdict badge badge-blocked" style={{ animationDelay: "2.8s" }}>
+        <span className="tour-pop badge badge-blocked" style={{ animationDelay: ".75s" }}>
           BLOCK · 3 NOT_ALLOWLISTED
         </span>
       </div>
@@ -151,17 +155,18 @@ const STEPS: { kicker: string; title: string; body: ReactNode; art: ReactNode; c
 ];
 
 export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return <AnimatePresence>{open && <TourModal key="tour" onClose={onClose} />}</AnimatePresence>;
+}
+
+function TourModal({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const touch = useRef<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) {
-      setI(0);
-      box.current?.focus();
-    }
-  }, [open]);
+    box.current?.focus();
+  }, []);
 
   const go = (n: number) => {
     if (n < 0) return;
@@ -171,7 +176,6 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
   };
 
   useEffect(() => {
-    if (!open) return;
     const k = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") go(i + 1);
       else if (e.key === "ArrowLeft") go(i - 1);
@@ -181,17 +185,20 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
     return () => removeEventListener("keydown", k);
   });
 
-  if (!open) return null;
   const s = STEPS[i];
   const last = i === STEPS.length - 1;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-[8px] animate-fade-in" onClick={onClose} />
-      <div
+      <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-[8px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} onClick={onClose} />
+      <motion.div
         ref={box}
+        initial={{ opacity: 0, y: 16, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.2, ease: EASE } }}
+        transition={SPRING}
         tabIndex={-1}
-        className="relative w-full max-w-[560px] max-h-[94dvh] overflow-y-auto rounded-[26px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_40px_100px_-30px_rgba(0,0,0,.7)] outline-none animate-modal-in"
+        className="relative w-full max-w-[560px] max-h-[94dvh] overflow-y-auto rounded-[26px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_40px_100px_-30px_rgba(0,0,0,.7)] outline-none"
         onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (touch.current == null) return;
@@ -201,7 +208,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
         }}
       >
         <div className="h-[3px] bg-[var(--surface-2)] rounded-t-[26px] overflow-hidden">
-          <div className="h-full bg-[var(--volt)] transition-[width] duration-500 ease-out" style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} />
+          <motion.div className="h-full w-full origin-left bg-[var(--volt)]" initial={false} animate={{ scaleX: (i + 1) / STEPS.length }} transition={{ duration: 0.4, ease: EASE }} />
         </div>
         <div className="p-5 sm:p-7">
           <div className="flex items-center justify-between">
@@ -222,7 +229,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
             <p className="text-[15px] text-[var(--muted)] leading-relaxed mt-2">{s.body}</p>
           </div>
 
-          <div className="flex items-center justify-between mt-6 gap-3">
+          <div className="flex flex-wrap items-center justify-between mt-6 gap-3">
             <div className="flex items-center gap-1.5" role="tablist" aria-label="Tour steps">
               {STEPS.map((_, n) => (
                 <button
@@ -231,11 +238,16 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
                   aria-selected={n === i}
                   aria-label={`Step ${n + 1}`}
                   onClick={() => go(n)}
-                  className={`h-2 rounded-full transition-all duration-300 ${n === i ? "w-7 bg-[var(--volt)]" : "w-2 bg-[var(--line)] hover:bg-[var(--subtle)]"}`}
+                  className={`w-2 h-2 rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${n === i ? "scale-[1.4] bg-[var(--volt)]" : "bg-[var(--line)] hover:bg-[var(--subtle)]"}`}
                 />
               ))}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+              {last && (
+                <a className="btn btn-ghost btn-sm" href="/docs/">
+                  Learn more
+                </a>
+              )}
               {i > 0 && (
                 <button className="btn btn-ghost btn-sm" onClick={() => go(i - 1)}>
                   Back
@@ -247,7 +259,7 @@ export function Tour({ open, onClose }: { open: boolean; onClose: () => void }) 
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

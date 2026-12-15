@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Decision, Job } from "../types.ts";
 import { downloadCsv } from "../lib.ts";
 import { IconClock, IconDownload } from "../icons.tsx";
-import { Attribution, CardTitle, DecisionRow } from "../components/bits.tsx";
+import { Attribution, CardTitle, DecisionList } from "../components/bits.tsx";
 import { AgentWorking } from "./Overview.tsx";
 
 type Filter = "ALL" | "ALLOW" | "WAIT" | "BLOCK";
@@ -49,11 +49,7 @@ export function FeedView({
             <AgentWorking job={job} />
           </div>
         )}
-        <div className="-mx-2 sm:-mx-3 divide-y divide-[var(--line)]">
-          {shown.map((d) => (
-            <DecisionRow key={d.key} d={d} onOpen={onOpen} fresh={fresh.has(d.key)} />
-          ))}
-        </div>
+        <DecisionList key={filter} items={shown} onOpen={onOpen} fresh={fresh} />
         {!shown.length && <p className="text-[14px] text-[var(--subtle)] py-6 text-center">Nothing here yet.</p>}
         <div className="mt-4 pt-3 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
           <span className="text-[12px] text-[var(--subtle)]">Click a decision for the agent's memo, the CoinGecko figures and the transaction.</span>

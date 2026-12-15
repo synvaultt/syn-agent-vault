@@ -21,10 +21,11 @@ export function PegGauge({ value, real, floor, simulated }: { value: number; rea
           <div className="absolute inset-y-0 bg-[var(--ok-tint)]" style={{ left: at(floor), right: 0 }} />
         </div>
         <div className="absolute -top-1.5 w-[3px] h-6 rounded-full bg-[var(--alert)]" style={{ left: at(floor) }} title="depeg floor" />
-        <div
-          className="absolute -top-1 w-5 h-5 -ml-2.5 rounded-full border-[3px] border-[var(--surface)] transition-[left] duration-700 shadow"
-          style={{ left: at(value), background: below ? "var(--alert)" : "var(--volt)" }}
-        />
+        <div className="absolute inset-x-0 -top-1 h-5 pointer-events-none">
+          <div className="w-full h-full transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)]" style={{ transform: `translateX(${at(value)})` }}>
+            <div className="w-5 h-5 -ml-2.5 rounded-full border-[3px] border-[var(--surface)] shadow" style={{ background: below ? "var(--alert)" : "var(--volt)" }} />
+          </div>
+        </div>
       </div>
       <div className="relative h-5 mt-2 font-mono text-[11px] text-[var(--subtle)]">
         <span className="absolute left-0">$0.95</span>
