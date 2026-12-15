@@ -202,7 +202,7 @@ function Shell() {
             </h1>
             <p className="hidden sm:block text-[13px] lg:text-[14px] text-[var(--subtle)] truncate">An AI agent spends here. Every request is checked on Solana with live CoinGecko prices.</p>
           </div>
-          <div className="hidden xl:flex items-center gap-2">
+          <div className={`${v?.owner_actions === false ? "hidden" : "hidden xl:flex"} items-center gap-2`}>
             {SCENARIOS.map((s) => (
               <ScenarioButton key={s.id} s={s} job={job} onRun={run} />
             ))}
@@ -214,7 +214,7 @@ function Shell() {
             {dark ? <IconMoon size={18} /> : <IconSun size={18} />}
           </button>
         </div>
-        <div className="xl:hidden grid grid-cols-4 sm:flex gap-2 px-4 sm:px-6 lg:px-10 pb-3">
+        <div className={`${v?.owner_actions === false ? "hidden" : "xl:hidden grid grid-cols-4 sm:flex"} gap-2 px-4 sm:px-6 lg:px-10 pb-3`}>
           {SCENARIOS.map((s) => (
             <ScenarioButton key={s.id} s={s} job={job} onRun={run} compact />
           ))}

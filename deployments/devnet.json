@@ -1,0 +1,52 @@
+{
+  "cluster": "devnet",
+  "program_id": "7GLDBmFi3LjKatXbfH42EJBSCmMXj2sgVCRtjQRZ7ZSc",
+  "owner": "7ZHeDsyJzPUjTanD5SdbDe6oMAukp1dcWXDddKj5zXYz",
+  "agent": "Ewn3mbPeZjrU5PooJapCdfgVGKrP8bPXzgzuZsaR4xq6",
+  "oracle": "GHF757sVsCzkkyh7s27beouUGeABWzxTxmqqJ6HVEV8",
+  "mint": "8vHgksHGfpwF2jiHc9ct1ZThECB3WFduH66kAnmh5jWf",
+  "mint_decimals": 6,
+  "priced_as": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "vault": "DUjzYbs4ep52ABPkDaSd5gczBJqPv3EkzK5RqCNqQ5Kx",
+  "vault_token": "BjVMo1zqdntCbtG2j1FH4HG17RDti2cMkwtjLjGj4UGW",
+  "policy": {
+    "per_tx_limit_usd": "1000000000",
+    "daily_limit_usd": "3000000000",
+    "big_usd": "500000000",
+    "timelock_secs": "600",
+    "max_drop_bps": "1500",
+    "depeg_floor": "985000"
+  },
+  "payees": [
+    {
+      "name": "Acme Design Studio",
+      "team": "Lisbon · Design agency",
+      "address": "HrJyNcenMfSvws9SXzXvFFbc5bhQR4h4SnFhbZdjGxZE",
+      "token_account": "7noNUvD2rSdZSpcMaWGjaSjEnkvEeavCtHySdo57p4AT"
+    },
+    {
+      "name": "Nimbus Cloud Hosting",
+      "team": "Frankfurt · GPU hosting",
+      "address": "3xw4TZT2cZKUBsuZWgfgw7Lgqz7ofVbtQbFJhGxsjQe3",
+      "token_account": "ABGyo9aKfeGwWnnBv3WeuEyguSGFTQJrrPanHQSkJb6k"
+    },
+    {
+      "name": "Ledgerly Accounting",
+      "team": "São Paulo · Bookkeeping",
+      "address": "JB6VbafSs4kk89f6jZAqMisQhCo2m5xDQv2PetMCEBYv",
+      "token_account": "835jeFh23JesGFK2DNytv4PRKD83t1DpJ3vwDLSksZx7"
+    },
+    {
+      "name": "Swap Desk",
+      "team": "Treasury · Token swaps (buys)",
+      "address": "5b3TN3t2MPSJKs6Sh9NZTvz5oAyaEVH98m4CgARHVCuK",
+      "token_account": "CmUz2jU13sm2JtzEpMtpv73ujJUVeQ9FD58pSPUjTK4Y"
+    }
+  ],
+  "attacker": {
+    "name": "attacker (from injected invoice)",
+    "address": "33dnZuJPSyenwXj8vJzns7nww6873qwA9SfCmeAqujkC",
+    "note": "Deliberately NOT allowlisted"
+  },
+  "updated_at": "2026-12-15T18:26:35.496Z"
+}

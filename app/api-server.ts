@@ -99,7 +99,9 @@ async function feedView() {
   const runs = readFileSync(FEED, "utf8")
     .split("\n")
     .filter(Boolean)
-    .map((l) => JSON.parse(l) as { actions: FeedAction[] })
+    .map((l) => JSON.parse(l) as { actions: FeedAction[]; cluster?: string })
+    // Only runs from the cluster this API reads, so every Explorer link matches it.
+    .filter((r) => (r.cluster ?? "localnet") === vault.dep.cluster)
     .reverse();
   const buys = runs.flatMap((r) => r.actions).filter((a) => a.action === "buy" && a.coingecko);
   for (const a of buys) if (a.request.asset && a.coingecko!.asset && !MINT_RE.test(a.coingecko!.asset)) symbols.set(a.request.asset, a.coingecko!.asset);

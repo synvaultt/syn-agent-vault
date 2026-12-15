@@ -104,7 +104,7 @@ export const C = ({ children }: { children: ReactNode }) => (
 export const A = ({ href, children }: { href: string; children: ReactNode }) => {
   const ext = /^https?:/.test(href);
   return (
-    <a href={href} className="text-[var(--volt-text)] underline underline-offset-[3px] decoration-1 hover:decoration-2" {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}>
+    <a href={href} className="text-[var(--volt-text)] underline underline-offset-[3px] decoration-1 hover:decoration-2 [overflow-wrap:anywhere]" {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}>
       {children}
     </a>
   );
@@ -227,7 +227,7 @@ export function Table({ head, rows, mono = [] }: { head: string[]; rows: ReactNo
 
 export function Verdict({ v }: { v: "ALLOW" | "WAIT" | "BLOCK" }) {
   const cls = v === "ALLOW" ? "badge-paid" : v === "WAIT" ? "badge-queued" : "badge-blocked";
-  return <span className={`badge ${cls}`}>{v}</span>;
+  return <span className={`badge ${cls} whitespace-nowrap [overflow-wrap:normal]`}>{v}</span>;
 }
 
 /* ---------- screenshots ---------- */

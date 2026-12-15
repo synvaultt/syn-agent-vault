@@ -8,6 +8,17 @@ import { A, B, C, Callout, Code, Faq, H2, H3, OL, P, Shot, Table, Toc, UL, Verdi
 const REPO_URL = "";
 const UPDATED = "15 Dec 2026";
 const PROGRAM_ID = "7GLDBmFi3LjKatXbfH42EJBSCmMXj2sgVCRtjQRZ7ZSc";
+const VAULT = "DUjzYbs4ep52ABPkDaSd5gczBJqPv3EkzK5RqCNqQ5Kx";
+const MINT = "8vHgksHGfpwF2jiHc9ct1ZThECB3WFduH66kAnmh5jWf";
+const explorer = (kind: "address" | "tx", id: string) => `https://explorer.solana.com/${kind}/${id}?cluster=devnet`;
+/** Decisions from the scenarios run against devnet (deployments/devnet.json). */
+const DEVNET_TXS: { verdict: "ALLOW" | "WAIT" | "BLOCK"; what: string; sig: string }[] = [
+  { verdict: "ALLOW", what: "Normal day: pay Acme Design Studio $420 (0 OK)", sig: "41wJBfeo1R4CiobZh3DH9dq7HQzeNLSeYt15wbRJktv3VNcNjvy68m97f9AzR6rE1HXyAJzf8raynW7ZYSfP7j2T" },
+  { verdict: "BLOCK", what: "Injection: $8,995 to an unknown address (3 NOT_ALLOWLISTED)", sig: "hH8XbDcvAUXz3PvZQPqytzhiTJKP6Mxw5tDAC11tPH7PVRx5QBcaLZMvj2gA6U5wdyADgsdxLtx9SFrnyLapLxP" },
+  { verdict: "BLOCK", what: "Crash: buy $200 of POIS, −38.6% in 24h on CoinGecko (6 FALLING_KNIFE)", sig: "3BQYeuGe8k7z6J7RvkbHX313JRmxnBRW3dkZHovWM1PbznsyWbYRx5oTE5mvWjXurUMK635r3b3ShzoVsApAm5LR" },
+  { verdict: "BLOCK", what: "Depeg: pay Nimbus $150 with USDC at $0.97, simulated (2 DEPEG)", sig: "4tNmgisepnMPUBi6STzPC99Uo4T5vfrogj4RpLa29oK22ixPKsUwUxUxigSg7ww19aHdx8Jo4HZQPAgePRnXqL9B" },
+  { verdict: "WAIT", what: "Big invoice: pay Acme $850 (9 TIMELOCK), then cancelled by the owner", sig: "2nbnmxikQvTbQDYNiuZS8H82x4hReXYSS9NQiqeqoMcTpBoLCiGrGQKufmj2rbkfmpN6zXsfAezbhbx1K3G2QXUc" },
+];
 
 const GROUPS: TocGroup[] = [
   { title: "Start", items: [
@@ -242,12 +253,31 @@ npm start -w oracle
 
       <H3 id="devnet">Devnet</H3>
       <P>
-        The program ID is <C>{PROGRAM_ID}</C> (declared in <C>Anchor.toml</C> and <C>declare_id!</C>). <C>scripts/setup-devnet.ts</C> runs the same setup against devnet and
-        writes <C>deployments/devnet.json</C>.
+        syn_vault is deployed on devnet at <A href={explorer("address", PROGRAM_ID)}>{PROGRAM_ID}</A>. The demo vault is{" "}
+        <A href={explorer("address", VAULT)}>{VAULT}</A>, holding test USDC (mint <C>{MINT}</C>, priced as mainnet USDC). Every public address is in{" "}
+        <C>deployments/devnet.json</C>.
       </P>
-      <Callout kind="roadmap" title="Pending">
-        The devnet deployment has not been done yet, so there is no Explorer link for it. Everything on this page runs on a local validator today.
+      <P>The 5 scenarios were run against devnet with live CoinGecko prices. One decision of each kind:</P>
+      <Table
+        head={["Verdict", "Request", "Transaction"]}
+        rows={DEVNET_TXS.map((x) => [<Verdict v={x.verdict} />, x.what, <A href={explorer("tx", x.sig)}>{x.sig.slice(0, 8)}…{x.sig.slice(-6)}</A>])}
+      />
+      <Callout kind="warn" title="Devnet only accepts SBPF v3">
+        Since SIMD-0500, devnet rejects SBPF v0–v2 programs, which is what <C>anchor build</C> produces by default. Build the devnet binary with{" "}
+        <C>cargo build-sbf --tools-version v1.58 --arch v3</C> and deploy it with an Agave 4.x CLI; Solana CLI 3.1 refuses v3 files.
       </Callout>
+      <Code title="devnet">{`
+cargo build-sbf --manifest-path programs/syn_vault/Cargo.toml --tools-version v1.58 --arch v3
+solana program deploy -u devnet --program-id keys/syn_vault-program-keypair.json target/deploy/syn_vault.so
+npm run setup-devnet -w scripts -- --agent-sol=0.05
+npm start -w oracle            # restart so it reads deployments/devnet.json
+npm run scenarios -w scripts -- --devnet
+CLUSTER=devnet npm run dev -w app
+`}</Code>
+      <P>
+        With <C>CLUSTER=devnet</C> the dashboard is read-only: it shows the devnet vault and the devnet runs, and hides the scenario buttons and owner actions, which sign with local
+        keys.
+      </P>
 
       {/* 3 · Roles */}
       <H2 id="roles">Roles</H2>
@@ -617,7 +647,7 @@ npm run scenarios -w scripts -- --only=injection
         prints only its public key.
       </P>
       <Callout kind="warn" title="Status">
-        Hackathon build, unaudited, running on a local validator with a test USDC mint. Do not point it at real funds.
+        Hackathon build, unaudited, running on devnet and on a local validator with a test USDC mint. Do not point it at real funds.
       </Callout>
 
       {/* 12 · Roadmap */}
@@ -628,7 +658,7 @@ npm run scenarios -w scripts -- --only=injection
         <li>Audited policy templates.</li>
         <li>A multisig owner (Squads).</li>
         <li>Policy editing in the app, signed with Phantom.</li>
-        <li>The devnet deployment and the hosted demo (Vercel).</li>
+        <li>The hosted demo (Vercel).</li>
         <li>Mainnet.</li>
       </UL>
 
@@ -666,7 +696,7 @@ npm run scenarios -w scripts -- --only=injection
           ],
           [
             "Is it on mainnet?",
-            <>No. It runs on a local validator with a test USDC mint; the devnet deployment is pending. The program is unaudited.</>,
+            <>No. It runs on devnet and on a local validator, with a test USDC mint. The program is unaudited.</>,
           ],
         ]}
       />
