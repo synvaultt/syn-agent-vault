@@ -6,6 +6,8 @@ import { A, B, C, Callout, Code, Faq, H2, H3, OL, P, Shot, Table, Toc, UL, Verdi
 
 /** Public repository, for the "Edit on GitHub" link. */
 const REPO_URL = "https://github.com/synvaultt/syn-agent-vault";
+/** Hosted read-only demo on Vercel. */
+const LIVE_URL = "https://syn-agent-vault.vercel.app";
 const UPDATED = "15 Dec 2026";
 const PROGRAM_ID = "7GLDBmFi3LjKatXbfH42EJBSCmMXj2sgVCRtjQRZ7ZSc";
 const VAULT = "DUjzYbs4ep52ABPkDaSd5gczBJqPv3EkzK5RqCNqQ5Kx";
@@ -171,10 +173,11 @@ agent ──pay / buy──▶ oracle ──signed price──▶ syn_vault (Sol
       {/* 2 · Quick start */}
       <H2 id="quick-start">Quick start</H2>
       <H3 id="hosted-demo">Try the hosted demo</H3>
-      <Callout kind="roadmap" title="Pending">
-        The hosted demo (Vercel) is not deployed yet. Until it is, run the app locally with the steps below; the dashboard is at <C>http://localhost:5173/app/</C>.
+      <Callout kind="tip" title="Live app">
+        <A href={LIVE_URL}>{LIVE_URL.replace("https://", "")}</A>. The hosted dashboard is a read-only demo: it shows the vault and the decisions from the devnet runs, and every
+        button that would spend or call the agent is off. To run the scenarios yourself, run the app locally with the steps below; the dashboard is at <C>http://localhost:5173/app/</C>.
       </Callout>
-      <P>The buttons at the top of the app each run one scenario file end to end (Claude agent → oracle → program):</P>
+      <P>In the local app, the buttons at the top each run one scenario file end to end (Claude agent → oracle → program):</P>
       <Table
         head={["Button", "Scenario", "What you should see"]}
         rows={[
@@ -658,7 +661,7 @@ npm run scenarios -w scripts -- --only=injection
         <li>Audited policy templates.</li>
         <li>A multisig owner (Squads).</li>
         <li>Policy editing in the app, signed with Phantom.</li>
-        <li>The hosted demo (Vercel).</li>
+        <li>A hosted app that runs the scenarios live (today the hosted app is read-only).</li>
         <li>Mainnet.</li>
       </UL>
 

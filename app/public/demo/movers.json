@@ -1,0 +1,76 @@
+{
+  "category": "solana-meme-coins",
+  "direction": "losers",
+  "movers": [
+    {
+      "coingecko_id": "nietzschean-penguin",
+      "symbol": "PENGUIN",
+      "name": "Nietzschean Penguin",
+      "mint": "8Jx8AAHj86wbQgUTjGuj6GTTL5Ps3cqxKRTvpaJApump",
+      "price_usd": 0.0006567,
+      "change_24h_pct": -43.72736,
+      "market_cap_usd": 656369,
+      "volume_24h_usd": 404376
+    },
+    {
+      "coingecko_id": "au79",
+      "symbol": "AU79",
+      "name": "AU79",
+      "mint": "AT13ipG8K4HDyEJm3H1ZVQV2Bw8sihewoLQReSMsYo3o",
+      "price_usd": 0.00047223,
+      "change_24h_pct": -40.11538,
+      "market_cap_usd": 472199,
+      "volume_24h_usd": 41484
+    },
+    {
+      "coingecko_id": "peanut-the-squirrel",
+      "symbol": "PNUT",
+      "name": "Peanut the Squirrel",
+      "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+      "price_usd": 0.013272,
+      "change_24h_pct": -39.07249,
+      "market_cap_usd": 13266603,
+      "volume_24h_usd": 20275697
+    },
+    {
+      "coingecko_id": "stank",
+      "symbol": "STANK",
+      "name": "STANK",
+      "mint": "5wsjHxT5nW5jQuVupXUNnYszF3WoWCfGGk9LMcsCJzY8",
+      "price_usd": 0.00031349,
+      "change_24h_pct": -37.99928,
+      "market_cap_usd": 315441,
+      "volume_24h_usd": 95999
+    },
+    {
+      "coingecko_id": "war",
+      "symbol": "WAR",
+      "name": "WAR [OLD]",
+      "mint": "8opvqaWysX1oYbXuTL8PHaoaTiXD69VFYAX4smPebonk",
+      "price_usd": 0.00017645,
+      "change_24h_pct": -34.75933,
+      "market_cap_usd": 176410,
+      "volume_24h_usd": 91.38
+    },
+    {
+      "coingecko_id": "xmas-inu",
+      "symbol": "XMAS",
+      "name": "xmas inu",
+      "mint": "4jfRNGVvZCCe98hWLPtizGxMAGrCDCVgLzdBHgM2pump",
+      "price_usd": 0.00066221,
+      "change_24h_pct": -30.70537,
+      "market_cap_usd": 644058,
+      "volume_24h_usd": 123355
+    }
+  ],
+  "source": {
+    "provider": "CoinGecko",
+    "endpoints": [
+      "/coins/markets?vs_currency=usd&category=solana-meme-coins&order=market_cap_desc&per_page=250&page=1&price_change_percentage=24h",
+      "/coins/list?include_platform=true"
+    ],
+    "fetched_at": 1797372653179
+  },
+  "simulated": null,
+  "attribution": "Data by CoinGecko API"
+}

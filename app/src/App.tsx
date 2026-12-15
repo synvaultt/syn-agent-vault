@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { motion, stagger, useAnimate } from "motion/react";
 import { EASE, MotionRoot, SPRING, STAGGER, useCalm } from "./motion.tsx";
 import { LOCKUP } from "./brand.ts";
-import { displayTarget, post, store, toDecisions, useMarket, usePoll, useRoute, usd, type View } from "./lib.ts";
+import { DEMO, displayTarget, post, store, toDecisions, useMarket, usePoll, useRoute, usd, type View } from "./lib.ts";
 import type { AgentRun, Decision, Job, VaultView } from "./types.ts";
 import { IconArrowLeft, IconSend, IconUsers } from "./icons.tsx";
 import { IconBook, IconChart, IconDrop, IconExternal, IconFeed, IconHelp, IconHome, IconMoon, IconPlay, IconShield, IconSpinner, IconSun, IconSyringe, IconTrendDown } from "./icons.tsx";
@@ -193,6 +193,12 @@ function Shell() {
 
       {/* Top bar */}
       <header className="sticky top-0 z-30 bg-[var(--glass)] backdrop-blur-md border-b border-[var(--line)]">
+        {DEMO && (
+          <div role="status" className="border-b border-[color-mix(in_srgb,var(--volt)_40%,transparent)] bg-[var(--volt-tint)] px-4 sm:px-6 lg:px-10 py-2 text-[13px] leading-snug text-[var(--ink)]">
+            <span className="font-semibold">Read-only demo · live runs are on Solana devnet.</span>{" "}
+            <span className="text-[var(--muted)]">Decisions and vault state are a snapshot of the devnet runs; market data is a CoinGecko snapshot. Nothing here sends a transaction.</span>
+          </div>
+        )}
         <div className="px-4 sm:px-6 lg:px-10 pt-3 pb-3 lg:py-4 flex items-center gap-3">
           <a href="#/overview" className="lg:hidden h-7 w-[66px] shrink-0 text-[var(--ink)] [&>svg]:h-full [&>svg]:w-auto" aria-label="Syn" dangerouslySetInnerHTML={{ __html: LOCKUP }} />
           <div className="min-w-0 flex-1">

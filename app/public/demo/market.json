@@ -1,0 +1,62 @@
+{
+  "tokens": [
+    {
+      "symbol": "USDC",
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "price_usd": 0.999591,
+      "change_24h_pct": -0.009994944332073107,
+      "volume_24h_usd": 14759385929.913017,
+      "market_cap_usd": 69014612154.31158,
+      "last_updated_at": 1797372620,
+      "simulated": false
+    },
+    {
+      "symbol": "SOL",
+      "mint": "So11111111111111111111111111111111111111112",
+      "price_usd": 55.44,
+      "change_24h_pct": -1.9026180533613053,
+      "volume_24h_usd": 2907261112.95759,
+      "market_cap_usd": 33016605190.53169,
+      "last_updated_at": 1797372595,
+      "simulated": false
+    },
+    {
+      "symbol": "JUP",
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "price_usd": 0.182413,
+      "change_24h_pct": -4.0584109676924385,
+      "volume_24h_usd": 45769441.82732706,
+      "market_cap_usd": 605697283.667579,
+      "last_updated_at": 1797372605,
+      "simulated": false
+    },
+    {
+      "symbol": "BONK",
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "price_usd": 0.00000179,
+      "change_24h_pct": -1.84782298593021,
+      "volume_24h_usd": 19113328.6969591,
+      "market_cap_usd": 157744043.099974,
+      "last_updated_at": 1797372595,
+      "simulated": false
+    }
+  ],
+  "usdc_peg": {
+    "price_usd": 0.999591,
+    "real_price_usd": 0.999591,
+    "change_24h_pct": -0.009994944332073107,
+    "simulated": false
+  },
+  "source": {
+    "provider": "CoinGecko",
+    "endpoints": [
+      "/simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true&include_last_updated_at=true",
+      "/simple/token_price/solana?contract_addresses=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263%2CEPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v%2CJUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true&include_last_updated_at=true",
+      "/simple/price?ids=usd-coin&vs_currencies=usd&include_24hr_change=true"
+    ],
+    "fetched_at": 1797372644191
+  },
+  "simulated": null,
+  "oracle_pubkey": "GHF757sVsCzkkyh7s27beouUGeABWzxTxmqqJ6HVEV8",
+  "attribution": "Data by CoinGecko API"
+}

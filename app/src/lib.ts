@@ -27,6 +27,21 @@ export function ago(iso: string | number) {
   return new Date(t).toLocaleDateString();
 }
 
+/** Static read-only build (Vercel): data comes from JSON snapshots in /demo/, nothing is sent. */
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+const DEMO_FILES: [RegExp, string][] = [
+  [/^\/api\/vault/, "vault"],
+  [/^\/api\/feed/, "feed"],
+  [/^\/api\/job/, "job"],
+  [/^\/oracle\/market/, "market"],
+  [/^\/oracle\/movers/, "movers"],
+];
+const src = (url: string) => {
+  if (!DEMO) return url;
+  const hit = DEMO_FILES.find(([re]) => re.test(url));
+  return hit ? `/demo/${hit[1]}.json` : url;
+};
+
 /** Polls a JSON endpoint; `reload()` fetches right away. */
 export function usePoll<T>(url: string, everyMs: number) {
   const [data, setData] = useState<T | null>(null);
@@ -36,7 +51,7 @@ export function usePoll<T>(url: string, everyMs: number) {
     let alive = true;
     const load = async () => {
       try {
-        const r = await fetch(url);
+        const r = await fetch(src(url));
         const j = await r.json();
         if (!alive) return;
         if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
@@ -62,8 +77,8 @@ export function useMarket() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     // ?snapshot: one fetch, no open stream (headless screenshots, README images).
-    if (new URLSearchParams(location.search).has("snapshot")) {
-      fetch("/oracle/market")
+    if (DEMO || new URLSearchParams(location.search).has("snapshot")) {
+      fetch(src("/oracle/market"))
         .then((r) => r.json())
         .then(setData, (e) => setError(String(e)));
       return;
@@ -193,6 +208,7 @@ export function downloadCsv(rows: Decision[]) {
 }
 
 export async function post<T>(url: string, body: unknown): Promise<T> {
+  if (DEMO) throw new Error("This is a read-only demo. Live runs are on Solana devnet.");
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);

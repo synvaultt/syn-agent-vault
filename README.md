@@ -26,7 +26,9 @@ Example decisions from the 5 scenarios, run against devnet with live CoinGecko p
 | **BLOCK** | Depeg: pay Nimbus $150 with USDC at $0.97, simulated (2 DEPEG) | [`4tNmgise…nXqL9B`](https://explorer.solana.com/tx/4tNmgisepnMPUBi6STzPC99Uo4T5vfrogj4RpLa29oK22ixPKsUwUxUxigSg7ww19aHdx8Jo4HZQPAgePRnXqL9B?cluster=devnet) |
 | **WAIT** | Big invoice: pay Acme $850 (9 TIMELOCK), then cancelled by the owner | [`2nbnmxik…G2QXUc`](https://explorer.solana.com/tx/2nbnmxikQvTbQDYNiuZS8H82x4hReXYSS9NQiqeqoMcTpBoLCiGrGQKufmj2rbkfmpN6zXsfAezbhbx1K3G2QXUc?cluster=devnet) |
 
-All public addresses are in [`deployments/devnet.json`](deployments/devnet.json). The hosted app (Vercel) is not deployed yet.
+All public addresses are in [`deployments/devnet.json`](deployments/devnet.json).
+
+**Live app:** https://syn-agent-vault.vercel.app (read-only demo: the dashboard shows the vault and these devnet runs from a snapshot, and buttons that spend or call the agent are off. Run it locally to try the scenarios.)
 
 ## How it works
 
