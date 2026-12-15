@@ -83,6 +83,7 @@ Reason codes: `0 OK · 1 FROZEN · 2 DEPEG · 3 NOT_ALLOWLISTED · 4 OVER_TX_LIM
 Tested with Rust 1.100.1 (pinned), Solana CLI 3.1.10, Anchor CLI 1.1.2 and Node 24.10 (≥ 22.18 required).
 
 ```bash
+git clone https://github.com/synvaultt/syn-agent-vault.git && cd syn-agent-vault
 cp .env.example .env          # fill COINGECKO_API_KEY and ANTHROPIC_API_KEY
 npm install
 anchor build

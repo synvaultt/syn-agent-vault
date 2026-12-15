@@ -4,8 +4,8 @@ import { store } from "../lib.ts";
 import { IconArrowRight, IconMoon, IconSun } from "../icons.tsx";
 import { A, B, C, Callout, Code, Faq, H2, H3, OL, P, Shot, Table, Toc, UL, Verdict, useActive, type TocGroup } from "./ui.tsx";
 
-/** Public repository; "Edit on GitHub" appears once it is set. */
-const REPO_URL = "";
+/** Public repository, for the "Edit on GitHub" link. */
+const REPO_URL = "https://github.com/synvaultt/syn-agent-vault";
 const UPDATED = "15 Dec 2026";
 const PROGRAM_ID = "7GLDBmFi3LjKatXbfH42EJBSCmMXj2sgVCRtjQRZ7ZSc";
 const VAULT = "DUjzYbs4ep52ABPkDaSd5gczBJqPv3EkzK5RqCNqQ5Kx";
@@ -164,7 +164,7 @@ agent ──pay / buy──▶ oracle ──signed price──▶ syn_vault (Sol
                               every answer = a Decision event on-chain
 `}</Code>
       <Callout kind="note" title="Built during Long Tail">
-        Everything in this repository was written for the Long Tail hackathon (CoinGecko × Superteam, AI Agents track), from 1 Dec 2026 onward. Only the Syn brand (colors,
+        Everything in <A href={REPO_URL}>this repository</A> was written for the Long Tail hackathon (CoinGecko × Superteam, AI Agents track), from 1 Dec 2026 onward. Only the Syn brand (colors,
         fonts, logo) was reused.
       </Callout>
 

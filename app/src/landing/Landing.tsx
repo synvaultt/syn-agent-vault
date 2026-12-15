@@ -9,8 +9,8 @@ import { HeroCard } from "./HeroCard.tsx";
 import { Flow } from "./Flow.tsx";
 import { useLive } from "./live.ts";
 
-/** Public repository; the GitHub link appears once it is set. */
-const REPO_URL = "";
+/** Public repository, linked from the footer. */
+const REPO_URL = "https://github.com/synvaultt/syn-agent-vault";
 const APP = "/app/";
 const DOCS = "/docs/";
 const RUN = {
@@ -435,15 +435,9 @@ function Page() {
             <a href={DOCS} className="hover:text-[var(--ink)]">
               Docs
             </a>
-            {REPO_URL ? (
-              <a href={REPO_URL} className="hover:text-[var(--ink)]" target="_blank" rel="noreferrer">
+            <a href={REPO_URL} className="hover:text-[var(--ink)]" target="_blank" rel="noreferrer">
                 GitHub
               </a>
-            ) : (
-              <span className="text-[var(--subtle)]" title="The repository goes public with the submission">
-                GitHub (soon)
-              </span>
-            )}
           </div>
         </div>
         <div className="mx-auto max-w-[1240px] px-5 sm:px-8 pb-10 flex flex-col sm:flex-row justify-between gap-2 text-[13px] text-[var(--subtle)]">
